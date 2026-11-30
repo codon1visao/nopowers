@@ -27,7 +27,7 @@ Design rule for the guard code: parse payloads leniently (accept every field ali
 
 - official https://code.claude.com/docs/en/hooks : plugin hooks file has optional top-level `description` and a `hooks` object keyed by event; each event holds matcher groups with a `hooks` array of handlers. Plugin hooks merge with user/project hooks.
 - Plugin root env var: **`CLAUDE_PLUGIN_ROOT`** (official; also usable as `${CLAUDE_PLUGIN_ROOT}` placeholder inside the command string and exported to the process). Also `CLAUDE_PLUGIN_DATA`, `CLAUDE_PROJECT_DIR`.
-- nopowers hook file: **`hooks/claude.json`** (one hook file per platform: `hooks/claude.json`, `hooks/codex.json`, `hooks/cursor.json`). Because Claude Code's default discovery path is `hooks/hooks.json` (ref), `.claude-plugin/plugin.json` must declare `"hooks": "./hooks/claude.json"`. Custom hook path in the Claude manifest: official plugin docs describe a `hooks` manifest field, but this is **unverified** here (the hooks page only shows the file format); fallback if it does not load: ship a `hooks/hooks.json` identical to `claude.json`.
+- nopowers hook file: **`hooks/claude.json`** (one hook file per platform: `hooks/claude.json`, `hooks/codex.json`, `hooks/cursor.json`). Because Claude Code's default discovery path is `hooks/hooks.json` (ref), `.claude-plugin/plugin.json` must declare `"hooks": "./hooks/claude.json"`. Custom hook path in the Claude manifest: official plugin docs describe a `hooks` manifest field; verified loading via `--plugin-dir` in §1.8 (marketplace install not tried); fallback if it ever fails to load: ship a `hooks/hooks.json` identical to `claude.json`.
 
 ```json
 {
@@ -213,7 +213,7 @@ Exit codes (official): `0` success (JSON on stdout applied; no output = no decis
 ### 1.7 Plugin manifest and install-from-git
 
 - official https://code.claude.com/docs/en/plugin-marketplaces
-- `.claude-plugin/plugin.json` (ref example: `name`, `description`, `version`, `author{name,email}`, `homepage`, `repository`, `license`, `keywords`). `skills/` is auto-discovered from the plugin root; hooks come from the `hooks` manifest field pointing at `./hooks/claude.json` (see 1.1, unverified).
+- `.claude-plugin/plugin.json` (ref example: `name`, `description`, `version`, `author{name,email}`, `homepage`, `repository`, `license`, `keywords`). `skills/` is auto-discovered from the plugin root; hooks come from the `hooks` manifest field pointing at `./hooks/claude.json` (see 1.1; verified for `--plugin-dir` in 1.8).
 - `.claude-plugin/marketplace.json` requires `name`, `owner`, `plugins[]`; each plugin needs `name` and `source` (relative path `"./"` for a plugin at the repo root: ref).
 ```json
 {

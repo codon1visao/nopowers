@@ -176,3 +176,13 @@ test('task-flow body: one ## section per step, skills named, required strings', 
   for (const s of TASK_FLOW_SKILLS) assert.ok(new RegExp(`\\b${s}\\b`).test(body), `missing skill "${s}"`);
   for (const s of TASK_FLOW_REQUIRED) assert.ok(text.includes(s), `missing "${s}"`);
 });
+
+test('README has per-platform install sections, guards table and config format', () => {
+  const { ALL_RULE_IDS } = require('../hooks/lib/overrides');
+  const readme = read(path.join(ROOT, 'README.md'));
+  for (const s of ['## Claude Code', '## Codex', '## Cursor', '## Kiro', '<repo-url>', '.nopowers/guards.json', "What's enforced here"]) {
+    assert.ok(readme.includes(s), `README missing "${s}"`);
+  }
+  for (const id of ALL_RULE_IDS) assert.ok(readme.includes('`' + id + '`'), `README missing rule id ${id}`);
+  assert.equal((readme.match(/What's enforced here/g) || []).length >= 4, true, 'one "What\'s enforced here" per platform');
+});

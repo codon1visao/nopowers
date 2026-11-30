@@ -309,8 +309,8 @@ Every rule has a stable id (e.g. `bash.rm-root`, `bash.push-main`, `bash.drop-db
 Repo URL is a placeholder (`<repo-url>`) until the owner sets it.
 
 - **Claude Code**: `/plugin marketplace add <repo-url>` → `/plugin install nopowers@nopowers`. Update: `/plugin marketplace update nopowers`.
-- **Codex**: `codex plugin marketplace add <repo-url>` → install from `/plugins` → trust the hooks in `/hooks` → enable multi-agent for subagents.
-- **Cursor**: git/private install command once verified; otherwise clone + `node <clone>/cursor/install.js` copying into `.cursor/`.
+- **Codex**: `codex plugin marketplace add <repo-url>` → install from `/plugins` → trust the hooks in `/hooks`. Subagents are on by default (`[agents] enabled = true`; set it only if disabled).
+- **Cursor**: Customize > From GitHub Repository `<repo-url>`; or admin team marketplace import; or `git clone <repo-url> ~/.cursor/plugins/local/nopowers` + reload window. No copy-in installer (no documented CLI command).
 - **Kiro**: `git clone <repo-url>` → `node nopowers/kiro/install.js` (workspace `.kiro/`) or `--global` (`~/.kiro/`). Update: `git pull` + re-run.
 - Each section ends with a "what's enforced on this platform" note pulled from §8.1.
 
@@ -348,7 +348,7 @@ Repo URL is a placeholder (`<repo-url>`) until the owner sets it.
 - Monorepo or single repo: QA finds the frontend/backend packages from `package.json` workspaces and scripts; Playwright is installed in the frontend package.
 
 ## 13. Left to the builder
-- Exact manifest fields per platform, verified against current official docs; fill the *verify* cells in §8.1 and adjust README accordingly.
+- Exact manifest fields per platform, verified against current official docs; the §8.1 cells are filled from `docs/platforms.md`; items still marked unverified there are marked so in the README.
 - Exact wording of each skill, within the size budget.
 - Hook payload parsing per platform.
 - Whether Cursor needs the copy-in script.
