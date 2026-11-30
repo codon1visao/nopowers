@@ -57,6 +57,18 @@ const TABLE = [
   ['', null, 'allow'],
   ['echo "unbalanced', null, 'allow'],
 
+  ['echo $(cat .env)', null, 'block', 'bash.read-env'],
+  ['echo `cat .env`', null, 'block', 'bash.read-env'],
+  ['(cd x && cat .env)', null, 'block', 'bash.read-env'],
+  ['{ cat .env; }', null, 'block', 'bash.read-env'],
+  ['echo "$(cat .env)"', null, 'block', 'bash.read-env'],
+  ['cp .env.example .env', null, 'allow'],
+  ['mv .env.example .env', null, 'allow'],
+  ['cp .env /tmp/x', null, 'block', 'bash.read-env'],
+  ['cat .env.example .env', null, 'block', 'bash.read-env'],
+  ['git stash push -m x', 'main', 'allow'],
+  ['git -C . push origin main', null, 'block', 'bash.push-main'],
+  ['echo ${HOME}', null, 'allow'],
   ['npm test && git push origin main', null, 'block', 'bash.push-main'],
   ['kubectl delete pod x; rm -rf /', null, 'block', 'bash.rm-root'],
 ];

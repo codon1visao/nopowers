@@ -32,8 +32,10 @@ function rmRoot(tokens) {
 
 function gitPush(tokens) {
   if (base(tokens[0]) !== 'git') return null;
-  const i = tokens.indexOf('push');
-  if (i < 0) return null;
+  const VAL = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path']);
+  let i = 1;
+  while (i < tokens.length && tokens[i].startsWith('-')) i += VAL.has(tokens[i]) ? 2 : 1;
+  if (tokens[i] !== 'push') return null;
   return positional(tokens.slice(i + 1));
 }
 
@@ -49,7 +51,7 @@ function pushMain(tokens, raw, ctx) {
   });
 }
 
-const ENV_READERS = new Set(['cat', 'less', 'more', 'head', 'tail', 'grep', 'rg', 'awk', 'sed', 'source', '.', 'cp', 'xxd', 'od', 'strings', 'bat']);
+const ENV_READERS = new Set(['cat', 'less', 'more', 'head', 'tail', 'grep', 'rg', 'awk', 'sed', 'source', '.', 'cp', 'xxd', 'od', 'strings', 'bat', 'mv']);
 function isEnvFile(arg) {
   const b = arg.split('/').pop();
   return /^\.env(\..+)?$/.test(b) && b !== '.env.example';
@@ -62,6 +64,8 @@ function readEnv(tokens) {
     if (/^<[^<]/.test(t) && isEnvFile(t.slice(1))) return true;
   }
   if (!ENV_READERS.has(base(tokens[0]))) return false;
+  const c = base(tokens[0]);
+  if (c === 'cp' || c === 'mv') return positional(tokens.slice(1)).slice(0, -1).some(isEnvFile);
   return tokens.slice(1).some(isEnvFile);
 }
 

@@ -1,6 +1,8 @@
 'use strict';
 
-// Split a command line on && || ; | & and newlines, outside quotes.
+// Split a command line on && || ; | and newlines, outside quotes. Also splits on
+// ( ) $( ) backtick and standalone { }, and recurses into $(...) / `...` bodies
+// found inside double quotes. (A lone `&` is not a separator.)
 function splitCommands(cmd) {
   if (typeof cmd !== 'string') return [];
   const out = [];
@@ -10,6 +12,26 @@ function splitCommands(cmd) {
   for (let i = 0; i < cmd.length; i++) {
     const c = cmd[i];
     if (quote) {
+      if (quote === '"' && c === '$' && cmd[i + 1] === '(') {
+        let depth = 0;
+        let j = i + 1;
+        for (; j < cmd.length; j++) {
+          if (cmd[j] === '(') depth++;
+          else if (cmd[j] === ')' && --depth === 0) break;
+        }
+        out.push(...splitCommands(cmd.slice(i + 2, j)));
+        cur += cmd.slice(i, j + 1);
+        i = j;
+        continue;
+      }
+      if (quote === '"' && c === '`') {
+        let j = cmd.indexOf('`', i + 1);
+        if (j < 0) j = cmd.length;
+        out.push(...splitCommands(cmd.slice(i + 1, j)));
+        cur += cmd.slice(i, j + 1);
+        i = j;
+        continue;
+      }
       cur += c;
       if (c === '\\' && quote === '"' && i + 1 < cmd.length) cur += cmd[++i];
       else if (c === quote) quote = null;
@@ -17,7 +39,9 @@ function splitCommands(cmd) {
     }
     if (c === '\\' && i + 1 < cmd.length) { cur += c + cmd[++i]; continue; }
     if (c === '"' || c === "'") { quote = c; cur += c; continue; }
-    if (c === '\n' || c === ';') { push(); continue; }
+    if (c === '\n' || c === ';' || c === '(' || c === ')' || c === '`') { push(); continue; }
+    if (c === '$' && cmd[i + 1] === '(') { push(); i++; continue; }
+    if ((c === '{' || c === '}') && (i === 0 || /\s|;/.test(cmd[i - 1])) && (i + 1 >= cmd.length || /\s|;/.test(cmd[i + 1]))) { push(); continue; }
     if (c === '|') { push(); if (cmd[i + 1] === '|') i++; continue; }
     if (c === '&' && cmd[i + 1] === '&') { push(); i++; continue; }
     cur += c;
