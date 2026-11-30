@@ -230,20 +230,20 @@ Frontend cases get one row per project (mobile and desktop). Backend rows leave 
 
 ### 8.1 Capability matrix
 
-Items marked *verify* are from third-party sources or unconfirmed and must be checked against official docs during implementation; the README lists whatever turns out unsupported.
+Cells were checked against official docs on 2026-12-01; full evidence, payload examples and the remaining `unverified` items are in `docs/platforms.md`. The README lists whatever turns out unsupported.
 
 | | Claude Code | Codex | Cursor | Kiro |
 |---|---|---|---|---|
-| Install from git, no public marketplace | `/plugin marketplace add <repo>` with repo's own `marketplace.json` | `codex plugin marketplace add <repo>` with `.agents/plugins/marketplace.json` | *verify* (private repo / team marketplace); fallback: copy-in script | `kiro/install.js` (no plugin installer found) |
-| Load entry skill every session | `SessionStart` hook | `SessionStart` hook *verify* plugin-shipped hooks; else skill auto-discovery | `sessionStart` hook (as superpowers does) | steering file `inclusion: always` |
+| Install from git, no public marketplace | `/plugin marketplace add <repo>` with repo's own `marketplace.json` | `codex plugin marketplace add <repo>` with `.agents/plugins/marketplace.json`, then `/plugins` to install | Customize > From GitHub Repository (needs `.cursor-plugin/marketplace.json`), or admin team marketplace (Teams/Enterprise), or local copy to `~/.cursor/plugins/local/`; no CLI command | `kiro/install.js` (no plugin installer found) |
+| Load entry skill every session | `SessionStart` hook | `SessionStart` hook; plugins can ship `hooks/hooks.json` but the user must trust it in `/hooks` (CLI plugin-hook loading unverified end to end); else skill auto-discovery | `sessionStart` hook (as superpowers does) | steering file `inclusion: always` |
 | Skills format | Agent Skills | Agent Skills | Agent Skills | Agent Skills (`.kiro/skills/`) |
-| Subagents | yes | only with multi-agent enabled | yes *verify* | custom agents in `.kiro/agents/` |
+| Subagents | yes (`Agent` tool) | on by default in current releases (`[agents] enabled = true`); only when asked explicitly (`spawn_agent`) | yes (Task tool; `.cursor/agents/`) | custom agents in `.kiro/agents/` (`invoke_sub_agent`) |
 | Block shell command | `PreToolUse` deny | `PreToolUse` deny / exit 2 | `beforeShellExecution` deny | `preToolUse` exit 2 |
-| Ask before shell command | `ask` | **not supported** → block | `ask` | **not supported** → block |
-| Block file edit | `PreToolUse` on Edit/Write | *verify* (hooks may cover shell only) | `preToolUse` deny | `preToolUse` exit 2 on write tool |
-| Block file read | `PreToolUse` on Read | *verify* | `beforeReadFile` deny | `preToolUse` exit 2 on read tool |
-| Hooks apply inside subagents | yes | *verify* | *verify* | reportedly **no** → also set `toolsSettings` (`deniedCommands`, `allowedPaths`) in the Kiro agent config |
-| Extra user step | — | trust hooks in `/hooks`; enable multi-agent | — | re-run install to update |
+| Ask before shell command | `ask` | **not supported** (`ask` is parsed, then the call proceeds) → block | `ask` on `beforeShellExecution` (not enforced on `preToolUse`) | **not supported** → block |
+| Block file edit | `PreToolUse` on Edit/Write | `PreToolUse` on `apply_patch` (matcher aliases `Edit`/`Write`); patch text must be parsed for paths | `preToolUse` matcher `Write` deny | `PreToolUse` exit 2, matcher `write` |
+| Block file read | `PreToolUse` on Read | **not supported** (no read tool; only `cat`-style reads via the shell guard) | `beforeReadFile` deny | `PreToolUse` exit 2, matcher `read` |
+| Hooks apply inside subagents | yes | unverified (docs silent) | unverified (docs silent) | **no** (hook triggers are isolated per sub-agent; permissions are shared) → also set `permissions.rules` (CLI v3 / IDE 1.x) and `toolsSettings` (`deniedCommands`, `deniedPaths`; CLI 2.x only, v3 ignores it) in the Kiro agent config |
+| Extra user step | — | trust hooks in `/hooks` (re-trust after any hook edit) | — | re-run install to update |
 
 ### 8.2 Bootstrap
 `hooks/session-start.js` prints `skills/using-nopowers/SKILL.md` + the platform's reference file, wrapped so the agent treats it as instructions. Kiro gets the same content via the always-included steering file.
@@ -299,7 +299,7 @@ Every rule has a stable id (e.g. `bash.rm-root`, `bash.push-main`, `bash.drop-db
 - `disable`: turn rules off by id. `ask`: downgrade a block rule to ask-first (still block on Codex/Kiro). `protect`: extra glob paths to block edits on.
 - Missing file → rules apply as shipped. Unknown ids → warning on stderr, ignored.
 - The file is edited by humans only (guarded above).
-- Kiro: `install.js` reads the project's `guards.json` when generating the agent's `toolsSettings`; re-run install after changing it.
+- Kiro: `install.js` reads the project's `guards.json` when generating the agent's `permissions.rules` (v3) and `toolsSettings` (2.x); re-run install after changing it.
 
 ### 9.3 Testing the guards
 `tests/guard.test.js` (Node's built-in `node:test`, no deps): a table of commands/paths → expected decision per platform, including tricky forms (`sudo rm -fr ~`, `git push origin HEAD:main`, `bash -c "cat .env"`, `cat .env.example` → allow).
@@ -338,7 +338,7 @@ Repo URL is a placeholder (`<repo-url>`) until the owner sets it.
 - Viewports 390×844 (iPhone 14 UA) and 1440×900 (Desktop Chrome UA); Next.js assumed for frontend.
 - Backend evidence via NestJS supertest e2e with secrets redacted.
 - Guard additions: `master` treated like `main`; ask-first for `prisma migrate reset`, `prisma db push --force-reset`, `migration:revert`, `npm publish`; block reading `.env*` through the file-read tool; lockfile guard applies to hand edits only.
-- No custom agent definitions shipped (except Kiro's, for `toolsSettings`); steps dispatch general subagents with the step's skill name + run folder.
+- No custom agent definitions shipped (except Kiro's, for `permissions.rules` and `toolsSettings`); steps dispatch general subagents with the step's skill name + run folder.
 - Guard script in Node, zero dependencies.
 - Parallel implementers share one working tree (disjoint files, targeted test runs, installs before dispatch); review diffs against the base commit recorded at TASK.
 - Existing-migration guard means "tracked by git", so migrations created in the same run stay editable.
