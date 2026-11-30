@@ -27,7 +27,7 @@ const REFERENCE_REQUIRED = ['subagent', 'parallel', 'ask the user', 'do the step
 const TASK_FLOW_SKILLS = ['breakdown', 'tdd', 'qa-verify', 'frontend-testing', 'backend-testing', 'code-review'];
 const TASK_FLOW_REQUIRED = [
   'nopowers/<slug>', 'docs/nopowers/', 'BLOCKED', 'max_rounds: 3', 'base commit', 'never push', '.gitignore',
-  'evidence/', 'dirty', 'one commit per subtask', 'fix round', 'blocking',
+  'evidence/', 'dirty', 'one commit per subtask', 'fix round', 'blocking', 'files QA wrote', 'Planned installs',
 ];
 // Spec §6.2, compared with `#` comments and trailing spaces stripped.
 const TASK_FLOW_FRONTMATTER = [

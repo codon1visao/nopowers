@@ -46,7 +46,9 @@ No skill; the main agent does this step.
 **Git rules for the run:**
 - Work on `nopowers/<slug>`; never push. The user pushes.
 - Only the main agent commits, serially, after each parallel group finishes (avoids index-lock collisions): one commit per subtask once its tests are green, and one commit per fix round.
-- Stage files by path: only files the run touched (subtask files, `.gitignore`, run-folder files). Never stage everything.
+- Planned installs: commit the dependency manifest and lockfile changes on their own, before the first subtask commit.
+- When verify passes, commit the files QA wrote (e2e tests, test config, dependency manifests) in one commit; they stay as regression tests.
+- Stage files by path: only files the run touched (subtask and QA files, install manifests, `.gitignore`, run-folder files). Never stage everything.
 - If the tree was dirty at the start, say so at the after-breakdown checkpoint and leave those pre-existing changes uncommitted. If a subtask must touch a dirty file, ask at that checkpoint.
 - Commit `task.md`, `breakdown.md`, `qa-*.md`, `review-<N>.md` and `report.md` with the commit that follows them. Files under `evidence/` stay gitignored.
 - Not a git repo: skip branch and commits, and say so at the checkpoint.
@@ -63,7 +65,7 @@ It sets the category, lists subtasks (goal, files, `surface`, `depends_on`, plan
 
 Skill: `tdd`. One subagent per subtask. Reads `breakdown.md` (and in a fix round, the failing cases or blocking findings); writes code and unit/integration tests.
 
-1. Run the planned dependency installs yourself, once, before any dispatch.
+1. Run the planned dependency installs yourself, once, before any dispatch, and commit them (see git rules).
 2. Dispatch each parallel group's subtasks in parallel; a subtask waits until everything in its `depends_on` is done.
 3. Isolation: parallel subtasks touch disjoint files in one shared working tree; each implementer runs only its own test files (targeted runs), never the full suite or a full build. E2E tests belong to verify.
 4. After a group returns, check each report says its tests are green, then commit: one commit per subtask, message naming the subtask.
@@ -79,7 +81,7 @@ Skills: `qa-verify`, plus `frontend-testing` or `backend-testing`. QA subagents 
 2. After they return, run the full existing test suite and the build once (follow `qa-verify`); save the output under `evidence/`.
 3. `e2e` skipped (version-bump, `verify: build-tests-changelog`): no QA subagents; run the build and existing tests, and check that the version and changelog agree. Evidence = command output.
 4. A case the environment cannot run (no DB, no seed user, app not startable) is BLOCKED with the reason. BLOCKED is never reported as pass and is not a code failure: it does not start a fix round.
-5. Any failed case, test or build → round `<N>` failed: go back to implement with the failing cases as a fix round (see the round limit under review). Otherwise go to review.
+5. Any failed case, test or build → round `<N>` failed: go back to implement with the failing cases as a fix round (see the round limit under review). Otherwise commit the files QA wrote, then go to review.
 
 ## review
 
