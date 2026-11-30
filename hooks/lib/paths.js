@@ -24,6 +24,15 @@ function toRel(p, cwd) {
   return out === '.' ? '' : out;
 }
 
+// Relative POSIX path of p against the project root: a relative p is resolved against the
+// session cwd first (hooks may run in a subfolder such as apps/api). Without a root, same as toRel.
+function toRootRel(p, cwd, root) {
+  if (!root) return toRel(p, cwd);
+  const s = norm(p);
+  const abs = isAbs(path.posix.normalize(s)) || !cwd ? s : path.posix.join(norm(cwd), s);
+  return toRel(abs, root);
+}
+
 // Glob -> RegExp: `**` any depth, `*` within a segment, `?` one non-slash char.
 function globToRegExp(glob) {
   const g = norm(glob);
@@ -41,4 +50,4 @@ function globToRegExp(glob) {
   return new RegExp('^' + re + '$');
 }
 
-module.exports = { toRel, globToRegExp };
+module.exports = { toRel, toRootRel, globToRegExp };

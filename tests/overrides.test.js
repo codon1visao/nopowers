@@ -91,3 +91,9 @@ test('ALL_RULE_IDS covers both tables', () => {
   assert.ok(ALL_RULE_IDS.includes('bash.push-main'));
   assert.ok(ALL_RULE_IDS.includes('files.protect'));
 });
+
+test('UTF-8 BOM before the JSON is stripped (Windows editors)', () => {
+  const { overrides, warnings } = loadOverrides(proj('﻿' + JSON.stringify({ disable: ['bash.push-main'] })));
+  assert.deepEqual(warnings, []);
+  assert.ok(overrides.disable.has('bash.push-main'));
+});

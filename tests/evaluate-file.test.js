@@ -119,3 +119,44 @@ test('glob does not overmatch sibling prefix', () => {
   assert.ok(!globToRegExp('src/generated/**').test('src/generatedX/a.ts'));
   assert.ok(globToRegExp('src/generated/**').test('src/generated/a.ts'));
 });
+
+// Final review fixes ------------------------------------------------------------------
+
+test('guards-config matched at any depth, case-insensitive', () => {
+  for (const p of ['apps/api/.nopowers/guards.json', '../../.nopowers/guards.json', 'x/.NOPOWERS/Guards.JSON']) {
+    assert.equal(run(p, 'write').ruleId, 'files.guards-config', p);
+  }
+  assert.equal(run('docs/nopowers/guards.json', 'write').decision, 'allow');
+});
+
+test('root: paths are made relative to the project root, not the session cwd', () => {
+  const ctx = { cwd: '/abs/proj/apps/api', root: '/abs/proj' };
+  assert.equal(run('/abs/proj/.nopowers/guards.json', 'write', ctx).ruleId, 'files.guards-config');
+  assert.equal(run('../../.nopowers/guards.json', 'write', ctx).ruleId, 'files.guards-config');
+  const ov = { ...EMPTY_OVERRIDES, protect: ['apps/api/src/generated/**'] };
+  assert.equal(run('src/generated/a.ts', 'write', { ...ctx, overrides: ov }).ruleId, 'files.protect');
+  assert.equal(run('/abs/proj/apps/api/src/generated/a.ts', 'write', { ...ctx, overrides: ov }).ruleId, 'files.protect');
+  assert.equal(run('src/a.ts', 'write', { ...ctx, overrides: ov }).decision, 'allow');
+  const seen = [];
+  run('src/migrations/1-init.ts', 'write', { ...ctx, isTracked: (rel) => { seen.push(rel); return true; } });
+  assert.deepEqual(seen, ['apps/api/src/migrations/1-init.ts']);
+});
+
+test('build-output: git-tracked source under coverage/ or build/ is allowed', () => {
+  for (const p of ['apps/api/src/coverage/coverage.service.ts', 'scripts/build/run.ts', 'apps/web/src/app/Coverage/page.tsx']) {
+    assert.equal(run(p, 'write', { isTracked: () => true }).decision, 'allow', p);
+  }
+});
+test('build-output: untracked in a repo, or no git, still blocks', () => {
+  assert.equal(run('dist/main.js', 'write', { isTracked: () => false }).ruleId, 'files.build-output');
+  assert.equal(run('dist/main.js', 'write', { isTracked: () => null }).ruleId, 'files.build-output');
+});
+
+test('migration: existence at the merge-base decides when known', () => {
+  const m = 'src/migrations/1800-add.ts';
+  assert.equal(run(m, 'write', { isTracked: () => true, existsAtBase: () => false }).decision, 'allow');
+  assert.equal(run(m, 'write', { isTracked: () => true, existsAtBase: () => true }).ruleId, 'files.migration');
+  // no base resolvable -> fall back to ls-files / exists
+  assert.equal(run(m, 'write', { isTracked: () => true, existsAtBase: () => null }).ruleId, 'files.migration');
+  assert.equal(run(m, 'write', { isTracked: () => false, existsAtBase: () => null }).decision, 'allow');
+});

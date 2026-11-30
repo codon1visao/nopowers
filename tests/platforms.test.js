@@ -33,6 +33,8 @@ for (const [platform, name, expected] of CASES) {
 
 test('normalize: unknown tool / junk -> other', () => {
   assert.deepEqual(normalize('claude', { tool_name: 'Glob', tool_input: {} }), { kind: 'other' });
+  assert.deepEqual(normalize('claude', { cwd: '/p', tool_name: 'Grep', tool_input: { pattern: 'K', path: '/p/.env' } }), { kind: 'file', op: 'read', paths: ['/p/.env'], cwd: '/p' });
+  assert.deepEqual(normalize('claude', { cwd: '/p', tool_name: 'Grep', tool_input: { pattern: 'K' } }), { kind: 'other' });
   assert.deepEqual(normalize('kiro', { tool_name: 'mcp_x_y', tool_input: {} }), { kind: 'other' });
   assert.deepEqual(normalize('codex', null), { kind: 'other' });
   assert.deepEqual(normalize('codex', { tool_name: 'apply_patch', tool_input: {} }), { kind: 'other' });

@@ -34,7 +34,7 @@ function inputPaths(ti) {
 
 const SHELL = new Set(['bash', 'powershell', 'shell', 'execute_bash', 'execute_cmd']);
 const WRITE = new Set(['write', 'edit', 'multiedit', 'notebookedit', 'delete', 'fs_write', 'str_replace', 'fs_append', 'delete_file']);
-const READ = new Set(['read', 'fs_read']);
+const READ = new Set(['read', 'fs_read', 'grep']);
 
 function toolKind(name) {
   const n = String(name || '').toLowerCase();

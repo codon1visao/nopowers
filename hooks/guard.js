@@ -20,7 +20,7 @@ const { loadOverrides } = require('./lib/overrides');
 const warn = (m) => process.stderr.write(`nopowers guard: ${m}\n`);
 
 function git(args, cwd) {
-  return spawnSync('git', args, { cwd, encoding: 'utf8', timeout: 5000 });
+  return spawnSync('git', args, { cwd, encoding: 'utf8', timeout: 2000 });
 }
 
 function currentBranch(cwd) {
@@ -29,6 +29,48 @@ function currentBranch(cwd) {
     if (r.error || r.status !== 0) return null;
     return r.stdout.trim() || null;
   } catch (_e) { return null; }
+}
+
+// Project root: git top level (via --show-cdup, so a symlinked cwd keeps its spelling),
+// else the nearest ancestor holding `.nopowers/`, else cwd.
+function projectRoot(cwd) {
+  try {
+    const r = git(['rev-parse', '--show-cdup'], cwd);
+    if (!r.error && r.status === 0) return path.resolve(cwd, r.stdout.trim() || '.');
+  } catch (_e) { /* not git */ }
+  try {
+    for (let d = path.resolve(cwd); ; d = path.dirname(d)) {
+      if (fs.existsSync(path.join(d, '.nopowers'))) return d;
+      if (path.dirname(d) === d) break;
+    }
+  } catch (_e) { /* ignore */ }
+  return cwd;
+}
+
+// Merge-base of HEAD with the default branch (origin/HEAD, main, master), resolved lazily once.
+// Returns (rel) -> true/false (present at the base) or null (no base, or not git).
+function makeExistsAtBase(root) {
+  let base;
+  const resolveBase = () => {
+    if (base !== undefined) return base;
+    base = null;
+    for (const ref of ['origin/HEAD', 'main', 'master']) {
+      try {
+        const r = git(['merge-base', 'HEAD', ref], root);
+        if (!r.error && r.status === 0 && r.stdout.trim()) { base = r.stdout.trim(); break; }
+      } catch (_e) { /* try next */ }
+    }
+    return base;
+  };
+  return (rel) => {
+    try {
+      const b = resolveBase();
+      if (!b || rel.startsWith('../')) return null;
+      const r = git(['cat-file', '-e', `${b}:${rel}`], root);
+      if (r.error) return null;
+      return r.status === 0;
+    } catch (_e) { return null; }
+  };
 }
 
 function makeIsTracked(cwd) {
@@ -66,7 +108,8 @@ function main() {
   const n = normalize(platform, payload);
   if (n.kind === 'other') return 0;
 
-  const { overrides, warnings } = loadOverrides(n.cwd);
+  const root = projectRoot(n.cwd);
+  const { overrides, warnings } = loadOverrides(root);
   for (const w of warnings) warn(w);
 
   let decision;
@@ -78,9 +121,11 @@ function main() {
       { paths: n.paths, op: n.op },
       {
         cwd: n.cwd,
+        root,
         overrides,
-        isTracked: makeIsTracked(n.cwd),
-        exists: (rel) => { try { return fs.existsSync(path.resolve(n.cwd, rel)); } catch (_e) { return false; } },
+        isTracked: makeIsTracked(root),
+        existsAtBase: makeExistsAtBase(root),
+        exists: (rel) => { try { return fs.existsSync(path.resolve(root, rel)); } catch (_e) { return false; } },
       },
     );
   }

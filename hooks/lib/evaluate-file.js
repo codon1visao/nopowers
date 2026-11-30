@@ -1,17 +1,18 @@
 'use strict';
 
 const { allow, ask, block, mostSevere, effectiveDecision } = require('./decision');
-const { toRel } = require('./paths');
+const { toRootRel } = require('./paths');
 const { FILE_RULES } = require('../rules/files');
 
 function evaluatePath(p, op, c) {
   if (typeof p !== 'string' || !p.trim()) return allow();
-  const rel = toRel(p, c.cwd);
+  const rel = toRootRel(p, c.cwd, c.root);
   if (!rel) return allow();
   const rc = {
     ...c,
     isTracked: typeof c.isTracked === 'function' ? c.isTracked : () => null,
     exists: typeof c.exists === 'function' ? c.exists : () => false,
+    existsAtBase: typeof c.existsAtBase === 'function' ? c.existsAtBase : () => null,
   };
   const found = [];
   for (const rule of FILE_RULES) {

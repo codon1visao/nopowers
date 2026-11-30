@@ -35,7 +35,7 @@ function loadOverrides(cwd) {
     if (!fs.existsSync(file)) return { overrides, warnings };
     let data;
     try {
-      data = JSON.parse(fs.readFileSync(file, 'utf8'));
+      data = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
     } catch (e) {
       warnings.push(`guards.json: could not read or parse (${e.message}); using defaults.`);
       return { overrides, warnings };

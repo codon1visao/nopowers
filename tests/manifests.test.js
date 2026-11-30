@@ -73,6 +73,11 @@ test('hook scripts referenced by hook files exist after substituting root variab
   }
 });
 
+test('claude read matcher includes Grep', () => {
+  const m = read('hooks/claude.json').hooks.PreToolUse.map((h) => h.matcher);
+  assert.ok(m.some((x) => x.split('|').includes('Grep') && x.split('|').includes('Read')), JSON.stringify(m));
+});
+
 test('hook wiring details', () => {
   assert.equal(read('.claude-plugin/plugin.json').hooks, './hooks/claude.json');
   const codex = JSON.stringify(read('hooks/codex.json'));
