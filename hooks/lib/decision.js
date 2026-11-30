@@ -20,8 +20,12 @@ const EMPTY_OVERRIDES = Object.freeze({ disable: new Set(), ask: new Set(), prot
 // Single place where per-project overrides apply (Task 4), shared by all evaluators:
 // return null to skip a rule, or the decision kind to use ('block' | 'ask').
 // Rules without a `decision` field (file rules) default to 'block'.
-function effectiveDecision(rule, _overrides) {
-  return rule.decision || 'block';
+function effectiveDecision(rule, overrides) {
+  const o = overrides || EMPTY_OVERRIDES;
+  if (o.disable && o.disable.has(rule.id)) return null; // disable wins over ask
+  const kind = rule.decision || 'block';
+  if (kind === 'block' && o.ask && o.ask.has(rule.id)) return 'ask';
+  return kind;
 }
 
 module.exports = { allow, ask, block, mostSevere, effectiveDecision, EMPTY_OVERRIDES };

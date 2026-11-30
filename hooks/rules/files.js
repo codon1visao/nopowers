@@ -37,7 +37,11 @@ const FILE_RULES = [
     id: 'files.protect', ops: ['write'], reason: 'This path is protected by the project guard configuration.',
     match: (rel, ctx) => {
       const globs = (ctx && ctx.overrides && ctx.overrides.protect) || [];
-      return globs.some((g) => globToRegExp(g).test(rel));
+      return globs.some((g) => {
+        const n = String(g).replace(/\\/g, '/').replace(/^(\.\/)+/, '');
+        const re = globToRegExp(n);
+        return new RegExp(re.source, 'i').test(rel);
+      });
     },
   },
 ];
