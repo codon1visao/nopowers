@@ -27,7 +27,7 @@ Update: `/plugin marketplace update nopowers`. Try without installing: `claude -
 |---|---|
 | Entry skill every session | yes (`SessionStart` hook) |
 | Block / ask on shell commands | yes, both |
-| Block file edits and `.env` reads | yes (Edit/Write/Read hooks) |
+| Block file edits and `.env` reads | yes (Edit/Write/Read/Grep hooks) |
 | Guards inside subagents | yes |
 | Unsupported | nothing |
 
@@ -54,6 +54,8 @@ Then open `/hooks` and **trust the nopowers hooks** (re-trust after any hook cha
 | Guards inside subagents | unverified |
 
 Unverified on a real Codex install: that plugin hooks load for CLI-installed plugins, and the exact manifest hook field. If hooks do not appear in `/hooks`, the skills still work through auto-discovery but guards are off.
+
+Codex and Cursor run the hooks through `sh -c '...'`. On Windows without a `sh` on `PATH` (Git Bash, WSL) the hook command cannot start, and the guards fail open (nothing is blocked).
 
 ## Cursor
 
@@ -87,16 +89,25 @@ node ~/nopowers/kiro/install.js --global           # all projects: ~/.kiro/
 node ~/nopowers/kiro/install.js --project <dir>    # a project from anywhere
 ```
 
-It writes the skills, an always-on steering file (the bootstrap), guard hooks, and a `nopowers` custom agent carrying static deny permissions. Update with `git -C ~/nopowers pull` and re-run `node ~/nopowers/kiro/install.js` (same flags). **Re-run it after changing `.nopowers/guards.json` too**: the static denies are generated from it.
+It writes the skills, an always-on steering file (the bootstrap), guard hooks, and a `nopowers` custom agent carrying static deny permissions. Update with `git -C ~/nopowers pull` and re-run `node ~/nopowers/kiro/install.js` (same flags). **Re-run it after changing `.nopowers/guards.json` too**: the static denies are generated from it. With `--global`, the overrides come only from an explicit `--project <dir>`; otherwise the global agent uses the defaults.
+
+If `.kiro/skills/` already holds a folder with the same name as a nopowers skill that nopowers did not install, the installer stops, lists the folders and writes nothing. Rename them, or re-run with `--force` to replace them.
+
+**Select the `nopowers` agent.** Where the guards live depends on the Kiro version:
+
+- **IDE 1.x / CLI v3**: the hook file `.kiro/hooks/nopowers-guard.json` applies to every chat. The agent's `permissions.rules` (the static denies, the only backstop inside subagents) apply only while the `nopowers` agent is active.
+- **CLI 2.x**: `.kiro/hooks/` is not read. The guard hooks and the `toolsSettings` denies exist only in `agents/nopowers.json`, so **nothing is guarded unless that agent is active**.
+
+Start chats with `kiro-cli chat --agent nopowers` (or `/agent swap nopowers` inside a chat), or make it the default: `kiro-cli settings chat.defaultAgent nopowers`. In the IDE, pick the `nopowers` agent in the chat's agent selector. These commands come from the Kiro CLI docs and were not run here.
 
 **What's enforced here**
 
 | Capability | Status |
 |---|---|
 | Entry skill every session | yes (steering `inclusion: always`) |
-| Block shell commands, edits, reads | yes (hooks, exit 2) |
+| Block shell commands, edits, reads | yes (hooks, exit 2): IDE 1.x / CLI v3 through `.kiro/hooks`; CLI 2.x **only while the `nopowers` agent is active** |
 | Ask-first rules | **no**: `ask` becomes a block |
-| Guards inside subagents | **no**: hooks do not fire in Kiro subagents. The agent's static deny permissions (`permissions.rules`, `toolsSettings`) are the backstop; they are coarser than the hooks |
+| Guards inside subagents | **no**: hooks do not fire in Kiro subagents. The agent's static deny permissions (`permissions.rules`, `toolsSettings`) are the backstop while the `nopowers` agent is active; they are coarser than the hooks |
 | Not verified by running Kiro | hook payload fields, permission glob semantics |
 
 ## Usage
@@ -114,7 +125,7 @@ It stops at only two checkpoints:
 1. **After breakdown**: category, subtasks, parallel groups, test cases, dependency installs. You approve or adjust.
 2. **At the end**: `report.md` with what changed, the test-case table, evidence links, review result, nits.
 
-Everything else runs unattended. Work happens on branch `nopowers/<slug>`, one commit per subtask and per fix round; nothing is pushed. Review failures loop through fixes for at most 3 rounds, then it stops and asks you. Questions and code reading are answered directly, with no workflow.
+Everything else runs unattended. Work happens on branch `nopowers/<slug>`, one commit per subtask and per fix round; nothing is pushed. Verify and review failures loop through fixes for at most 3 rounds in total (both count toward the limit), then it stops and asks you. Questions and code reading are answered directly, with no workflow.
 
 Run output lives in `docs/nopowers/<YYYY-MM-DD>-<slug>/` in your project: `task.md`, `breakdown.md`, `qa-*.md`, `review-<N>.md`, `report.md`, and `evidence/` (screenshots, JSON; gitignored). Frontend cases run on mobile (390x844) and desktop (1440x900). Cases that cannot run (no environment) are reported BLOCKED, never faked.
 
@@ -125,21 +136,21 @@ Shell rules (`bash.*`) and file rules (`files.*`). "Ask" means a confirmation pr
 | Rule id | What it does | Decision |
 |---|---|---|
 | `bash.rm-root` | recursive+force `rm` on `/`, `~`, `$HOME` | block |
-| `bash.push-main` | `git push` to `main`/`master` (incl. force); a bare `git push` while on main/master too | block |
-| `bash.drop-db` | `DROP DATABASE` / `DROP SCHEMA`, `schema:drop` | block |
-| `bash.read-env` | reading `.env*` (not `.env.example`) via `cat`, `grep`, `source`, `cp`, `< .env`, ... (`cp`/`mv` check sources only: a `.env` destination is allowed) | block |
+| `bash.push-main` | `git push` to `main`/`master` (incl. force); a bare `git push`, or a push to `HEAD` / `@`, while on main/master too | block |
+| `bash.drop-db` | `DROP DATABASE` / `DROP SCHEMA`, `schema:drop` (text in `echo`, `grep`, `rg` or a `git commit` message is ignored unless piped into a DB client) | block |
+| `bash.read-env` | reading `.env*` (not `.env.example`) via `cat`, `grep`, `source`, `cp`, `< .env`, ... (`cp`/`mv` check sources only: a `.env` destination is allowed; for `grep`/`rg` the search pattern is not a file) | block |
 | `bash.ask.kubectl-delete` | `kubectl delete` | ask |
 | `bash.ask.helm-uninstall` | `helm uninstall` | ask |
 | `bash.ask.git-reset-hard` | `git reset --hard` | ask |
-| `bash.ask.prisma-migrate-reset` | `prisma migrate reset` | ask |
+| `bash.ask.prisma-migrate-reset` | `prisma migrate reset`, also through runners (`pnpm --filter api exec`, `yarn workspace api`, ...) | ask |
 | `bash.ask.prisma-force-reset` | `prisma db push --force-reset` | ask |
 | `bash.ask.migration-revert` | `migration:revert` (TypeORM) | ask |
-| `bash.ask.publish` | `npm`/`pnpm`/`yarn publish` | ask |
+| `bash.ask.publish` | `npm`/`pnpm`/`yarn publish`, also with workspace flags (`npm --workspace api publish`, `pnpm -r publish`) | ask |
 | `files.lockfile` | hand edits to lockfiles | block |
-| `files.build-output` | edits under `dist/`, `.next/`, `build/`, `coverage/`, `node_modules/` | block |
-| `files.migration` | edits to git-tracked migration files (new ones are fine) | block |
+| `files.build-output` | edits to files under `dist/`, `.next/`, `build/`, `coverage/`, `node_modules/` that git does not track (tracked source in such a folder is fine) | block |
+| `files.migration` | edits to migration files that already exist on the default branch (at the merge-base with `origin/HEAD`, `main` or `master`); ones created in this branch are fine | block |
 | `files.env` | reading or editing `.env*` (not `.env.example`) | block |
-| `files.guards-config` | agent edits to `.nopowers/guards.json` | block |
+| `files.guards-config` | agent edits to `.nopowers/guards.json` (at any depth) | block |
 | `files.protect` | edits to paths matched by your `protect` globs | block |
 
 ### Per-project overrides: `.nopowers/guards.json`
@@ -156,7 +167,7 @@ Shell rules (`bash.*`) and file rules (`files.*`). "Ask" means a confirmation pr
 - `ask`: downgrade a block rule to ask-first (still a block on Codex and Kiro).
 - `protect`: extra globs where edits are blocked (`files.protect`).
 
-A missing file means defaults. Unknown ids print a warning on stderr and are ignored. Only humans edit this file; the agent is blocked from it. On Kiro, re-run the installer after changing it.
+The file lives at the project root (the git top level, else the nearest folder holding `.nopowers/`), and applies even when the agent runs in a subfolder such as `apps/api`; paths in `protect` are relative to that root. A missing file means defaults. Unknown ids print a warning on stderr and are ignored. Only humans edit this file; the agent is blocked from it. On Kiro, re-run the installer after changing it.
 
 ## Updating
 
@@ -173,8 +184,8 @@ Workflows are data. Add `workflows/<name>.md` with frontmatter (`name` equal to 
 
 ## Troubleshooting
 
-- Guards seem not to fire: on Codex check `/hooks` for trust; on Kiro re-run the installer.
-- Capture raw hook payloads to report or correct a platform's shape: set `NOPOWERS_LOG_PAYLOAD=<file>` in the environment that launches the agent; each hook call appends its raw stdin to that file.
+- Guards seem not to fire: on Codex check `/hooks` for trust; on Kiro re-run the installer and check that the `nopowers` agent is active (required on CLI 2.x).
+- Capture raw hook payloads to report or correct a platform's shape: set `NOPOWERS_LOG_PAYLOAD=<file>` in the environment that launches the agent; each hook call appends its raw stdin to that file. **The log holds raw payloads**: commands, file paths, edit contents, and on Cursor `beforeReadFile` the full content of the file being read, so secrets (even from a blocked `.env` read) can land in it. Use it briefly, keep the file outside the repo, and delete it afterwards.
 - Tests: `node --test`.
 
 MIT licensed.

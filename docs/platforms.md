@@ -704,6 +704,7 @@ inclusion: always
 (contents of skills/using-nopowers/SKILL.md + references/kiro.md)
 ```
 - Skills (official): `.kiro/skills/<name>/SKILL.md` (workspace wins) and `~/.kiro/skills/`; required frontmatter `name` (equals folder, lowercase/digits/hyphens, max 64) and `description` (max 1024); optional `license`, `compatibility`, `metadata`. IDE "Import a skill" accepts a public GitHub/GitLab **skill subdirectory** URL (not repo root); copies to the skills dir.
+- Agent activation (Kiro CLI docs, not run locally): a custom agent's `hooks` (2.x form), `toolsSettings` and `permissions` apply only while that agent is active: `kiro-cli chat --agent <name>`, `/agent swap <name>` in a chat, or default via `kiro-cli settings chat.defaultAgent <name>`. CLI 2.x reads no `.kiro/hooks/` files, so there the agent is the only place hooks live.
 - Plugin installer: none found (also the repo-level `Powers` feature exists, `includePowers` in agent config, not investigated). Install = `node kiro/install.js` copying `skills/` to `.kiro/skills/`, writing `.kiro/steering/nopowers.md`, `.kiro/hooks/nopowers.json`, and `.kiro/agents/nopowers.json` (permissions + toolsSettings). Re-run to update.
 
 ---

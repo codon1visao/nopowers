@@ -275,11 +275,11 @@ Applies to the platform's edit/write tools (and read tool for `.env*`). Paths ar
 
 **Block edits**
 - Lockfiles: `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `bun.lockb`. (Package managers run via shell may still update them — that's intended.)
-- Build output: `dist/`, `.next/`, `build/`, `coverage/`, `node_modules/`.
-- Existing migrations: files **tracked by git** (`git ls-files`) under `migrations/`, `src/migrations/`, `src/database/migrations/`, `prisma/migrations/`. Creating new migration files, and editing ones not yet committed (e.g. created earlier in the same run), is allowed. Outside a git repo, any existing file in those folders is blocked.
+- Build output: `dist/`, `.next/`, `build/`, `coverage/`, `node_modules/` — files git does not track (tracked source in such a folder, e.g. `src/coverage/coverage.service.ts`, is allowed; outside git, all are blocked).
+- Existing migrations: files under `migrations/`, `src/migrations/`, `src/database/migrations/`, `prisma/migrations/` that are **present at the merge-base** of `HEAD` with the default branch (`origin/HEAD`, else `main`, else `master`). Creating new migration files, and editing ones created earlier in the same run (even committed, since the workflow commits each subtask), is allowed. No resolvable base → files tracked by git (`git ls-files`). Outside a git repo, any existing file in those folders is blocked.
 - `.env`, `.env.*` except `.env.example`.
 
-- `.nopowers/guards.json` (so the agent can't loosen its own guards).
+- `.nopowers/guards.json` at any depth (so the agent can't loosen its own guards). The project root is the git top level, else the nearest ancestor holding `.nopowers/`, else the hook's cwd.
 
 **Block reads**
 - `.env`, `.env.*` except `.env.example`.
@@ -341,7 +341,7 @@ Repo URL is a placeholder (`<repo-url>`) until the owner sets it.
 - No custom agent definitions shipped (except Kiro's, for `permissions.rules` and `toolsSettings`); steps dispatch general subagents with the step's skill name + run folder.
 - Guard script in Node, zero dependencies.
 - Parallel implementers share one working tree (disjoint files, targeted test runs, installs before dispatch); review diffs against the base commit recorded at TASK.
-- Existing-migration guard means "tracked by git", so migrations created in the same run stay editable.
+- Existing-migration guard means "present at the merge-base with the default branch", so migrations created (and committed) in the same run stay editable.
 - Git details: the main agent does all commits serially; only run-touched files are committed; a dirty starting tree is flagged at checkpoint 1.
 - BLOCKED cases don't trigger the fix loop; such a run is reported "partially verified".
 - `guards.json` format (`disable` / `ask` / `protect`), rule ids, and protecting `guards.json` itself from agent edits.
