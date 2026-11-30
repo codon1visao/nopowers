@@ -28,6 +28,17 @@ const REQUIRED = {
     'fails for the right reason', 'public interface', 'boundaries', 'Test.createTestingModule', 'deterministic',
     'snapshot', 'edge cases', 'targeted', 'never the full suite',
   ],
+  'qa-verify': [
+    '| ID | Case | Steps | Expected | Actual | Viewport | User agent | Status | Evidence |',
+    'BLOCKED', 'partially verified', 'never', 'report.md', 'parallel', 'full test suite', 'version-bump',
+  ],
+  'frontend-testing': [
+    '390', '844', '1440', '900', 'iPhone 14', 'Desktop Chrome', 'page.viewportSize()', 'navigator.userAgent',
+    'webServer', '-mobile.png', '-desktop.png', '@playwright/test',
+  ],
+  'backend-testing': [
+    'supertest', 'test/', '.e2e-spec.ts', 'Test.createTestingModule', 'redact', 'authorization', 'cookie', 'evidence/',
+  ],
 };
 
 const REFERENCE_REQUIRED = ['subagent', 'parallel', 'ask the user', 'do the step yourself'];
