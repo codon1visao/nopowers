@@ -125,3 +125,43 @@ test('global uses plain deny paths from home target', () => {
   install({ target, projectDir: project, global: true });
   assert.ok(fs.existsSync(path.join(target, 'agents', 'nopowers.json')));
 });
+
+test('fix round: static deny false positives and 2.x env paths', () => {
+  const { project, target } = mk();
+  install({ target, projectDir: project, global: false });
+  const a = readJson(path.join(target, 'agents', 'nopowers.json'));
+  const res = a.toolsSettings.execute_bash.deniedCommands.map((r) => new RegExp(r));
+  const denied = (c) => res.some((r) => r.test(c));
+  assert.ok(!denied('git push origin feature/main'));
+  assert.ok(!denied('git push && git checkout main'));
+  assert.ok(!denied('git push origin x; git switch main'));
+  assert.ok(denied('git push origin main'));
+  assert.ok(denied('git push origin +main'));
+  assert.ok(denied('git push origin refs/heads/main'));
+  assert.ok(denied('git -C /x push origin HEAD:master'));
+  assert.ok(!denied('cp .env.example .env'));
+  assert.ok(denied('cat .env'));
+  for (const k of ['fs_write', 'write', 'fs_read', 'read']) {
+    const p = a.toolsSettings[k].deniedPaths;
+    assert.ok(!p.includes('.env.*') && !p.includes('.env.example'), k);
+    assert.ok(p.includes('.env.local'), k);
+  }
+  assert.ok(a.permissions.rules.find((r) => r.capability === 'fs_write').match.includes('.env.*'));
+});
+
+test('reinstall removes stale skill files and manifest-listed stale skills, keeps user skills', () => {
+  const { project, target } = mk();
+  install({ target, projectDir: project, global: false });
+  fs.writeFileSync(path.join(target, 'skills', 'tdd', 'stale.md'), 'x');
+  fs.mkdirSync(path.join(target, 'skills', 'old-skill'));
+  fs.writeFileSync(path.join(target, 'skills', 'old-skill', 'SKILL.md'), 'x');
+  fs.mkdirSync(path.join(target, 'skills', 'mine'));
+  fs.writeFileSync(path.join(target, 'skills', 'mine', 'SKILL.md'), 'mine');
+  const mf = path.join(target, 'nopowers', 'installed-skills.json');
+  fs.writeFileSync(mf, JSON.stringify([...readJson(mf), 'old-skill']));
+  install({ target, projectDir: project, global: false });
+  assert.ok(!fs.existsSync(path.join(target, 'skills', 'tdd', 'stale.md')));
+  assert.ok(!fs.existsSync(path.join(target, 'skills', 'old-skill')));
+  assert.equal(fs.readFileSync(path.join(target, 'skills', 'mine', 'SKILL.md'), 'utf8'), 'mine');
+  assert.ok(fs.existsSync(path.join(target, 'skills', 'tdd', 'SKILL.md')));
+});

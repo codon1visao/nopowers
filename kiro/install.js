@@ -26,7 +26,7 @@ const { BASH_RULES } = require('../hooks/rules/bash');
 const REPO_ROOT = path.resolve(__dirname, '..');
 
 // Static deny forms for every `block` bash rule. Keyed by rule id; the guard hook stays the
-// precise evaluator (these are coarser). `regex` is for CLI 2.x toolsSettings.deniedCommands,
+// precise evaluator (these are coarser). cp/mv of .env are left to the hook (cp .env.example .env is legit setup). `regex` is for CLI 2.x toolsSettings.deniedCommands,
 // `globs` for v3/IDE permissions.rules shell `match` (glob semantics unverified, see platforms.md 4.6).
 const ENV_FILE = '(?:^|[\\s/<"\'])\\.env(?!\\.example(?:\\s|$))(?:\\.[^\\s/"\']*)?["\']?(?:\\s|$)';
 const BASH_DENY_PATTERNS = {
@@ -35,7 +35,8 @@ const BASH_DENY_PATTERNS = {
     globs: ['rm -rf /', 'rm -rf /*', 'rm -rf ~', 'rm -rf ~/', 'rm -rf ~/*', 'rm -fr /', 'rm -fr /*', 'rm -fr ~', 'rm -fr ~/*'],
   },
   'bash.push-main': {
-    regex: '^git\\s+(?:.*\\s)?push\\s(?:.*[\\s:/+])?(?:main|master)(?:\\s|$)',
+    // One command segment only ([^;&|]*); refspec token must be exactly main/master, +main, <src>:main or refs/heads/main.
+    regex: '^git(?:\\s+-\\S+(?:\\s+[^-\\s]\\S*)?)*\\s+push\\s(?:[^;&|]*\\s)?(?:\\+|[^\\s;&|]*:|refs/heads/)?(?:main|master)(?:\\s|$)',
     globs: ['git push * main', 'git push * master', 'git push * HEAD:main', 'git push * HEAD:master'],
   },
   'bash.drop-db': {
@@ -43,7 +44,7 @@ const BASH_DENY_PATTERNS = {
     globs: ['*drop database*', '*DROP DATABASE*', '*drop schema*', '*DROP SCHEMA*', '*schema:drop*'],
   },
   'bash.read-env': {
-    regex: '^(?:cat|less|more|head|tail|grep|rg|awk|sed|source|\\.|cp|mv|xxd|od|strings|bat)(?:\\s.*)?' + ENV_FILE,
+    regex: '^(?:cat|less|more|head|tail|grep|rg|awk|sed|source|\\.|xxd|od|strings|bat)(?:\\s.*)?' + ENV_FILE,
     globs: ['cat .env', 'cat .env.*', 'cat */.env', 'source .env', 'source .env.*', '. .env'],
   },
 };
@@ -56,6 +57,8 @@ const FILE_DENY_PATTERNS = {
   'files.env': { ops: ['read', 'write'], paths: ['.env', '.env.*'], exclude: ['.env.example'] },
   'files.guards-config': { ops: ['write'], paths: ['.nopowers/guards.json'] },
 };
+
+const ENV_SUFFIXES = ['local', 'development', 'production', 'test', 'staging'];
 
 function copyDir(src, dest, written) {
   fs.mkdirSync(dest, { recursive: true });
@@ -95,7 +98,10 @@ function buildAgent({ guardCommand, overrides, global }) {
   for (const [op, cap, aliases] of [['write', 'fs_write', ['fs_write', 'write']], ['read', 'fs_read', ['fs_read', 'read']]]) {
     const paths = pathsFor(op);
     if (!paths.length) continue;
-    for (const k of aliases) toolsSettings[k] = { deniedPaths: paths };
+    // CLI 2.x deniedPaths has no `exclude`, so `.env.*` would also block .env.example:
+    // in the 2.x form only, expand it to explicit suffixes.
+    const paths2x = paths.flatMap((x) => (x === '.env.*' ? ENV_SUFFIXES.map((e) => `.env.${e}`) : [x]));
+    for (const k of aliases) toolsSettings[k] = { deniedPaths: paths2x };
     const rule = { capability: cap, match: paths, effect: 'deny' };
     const ex = excludeFor(op);
     if (ex.length) rule.exclude = ex;
@@ -121,9 +127,23 @@ function install({ target, projectDir, global: isGlobal = false }) {
 
   // skills (nopowers-owned folders only)
   const skillsSrc = path.join(REPO_ROOT, 'skills');
+  const shipped = [];
   for (const e of fs.readdirSync(skillsSrc, { withFileTypes: true })) {
-    if (e.isDirectory()) copyDir(path.join(skillsSrc, e.name), path.join(tgt, 'skills', e.name), written);
+    if (!e.isDirectory()) continue;
+    const dest = path.join(tgt, 'skills', e.name);
+    fs.rmSync(dest, { recursive: true, force: true }); // drop stale files; only nopowers-owned skill dirs
+    copyDir(path.join(skillsSrc, e.name), dest, written);
+    shipped.push(e.name);
   }
+  // Owned-skills manifest: remove dirs shipped by an earlier version but not this one. Never wipe skills/.
+  const manifest = path.join(nopowersDir, 'installed-skills.json');
+  try {
+    const prev = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+    for (const n of Array.isArray(prev) ? prev : []) {
+      if (typeof n === 'string' && /^[\w-]+$/.test(n) && !shipped.includes(n)) fs.rmSync(path.join(tgt, 'skills', n), { recursive: true, force: true });
+    }
+  } catch (_e) { /* no or bad manifest */ }
+  writeFile(manifest, JSON.stringify(shipped.sort(), null, 2) + '\n', written);
 
   // hooks + workflows copies: replace wholesale so removed files do not linger
   for (const sub of ['hooks', 'workflows']) {
