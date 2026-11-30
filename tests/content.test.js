@@ -40,6 +40,10 @@ const REQUIRED = {
     'supertest', 'test/', '.e2e-spec.ts', 'Test.createTestingModule', 'redact', 'authorization', 'cookie', 'evidence/',
     "import * as fs from 'node:fs'",
   ],
+  'code-review': [
+    'blocking', 'nit', 'review-', 'base commit', 'breakdown.md', 'CLAUDE.md', 'AGENTS.md', 'security', 'test quality',
+    'pass', 'fail',
+  ],
 };
 
 const REFERENCE_REQUIRED = ['subagent', 'parallel', 'ask the user', 'do the step yourself'];
