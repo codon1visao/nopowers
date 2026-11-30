@@ -23,7 +23,7 @@ Your only output is `review-<N>.md` in the run folder. The main agent turns each
 - `breakdown.md`: category, subtasks (`S<n>`: goal, files, `depends_on`), test cases (`TC-<n>`: case, expected), `## Root cause` for a bugfix.
 - This round's `qa-*-<N>.md`: results, BLOCKED cases, Notes.
 - The project's `CLAUDE.md` / `AGENTS.md` (root and any in the packages the diff touches).
-- Round 2 and later: the previous `review-<N-1>.md`.
+- Round 2 and later: the latest earlier `review-*.md`, if one exists (section 5).
 
 ## 2. Scope
 
@@ -59,9 +59,13 @@ Your only output is `review-<N>.md` in the run folder. The main agent turns each
 
 ## 5. Round 2 and later
 
-1. **Previous findings first.** For each `blocking` finding in `review-<N-1>.md`, check the code: `fixed` or `not fixed`, with `file:line`. A finding fixed by weakening, skipping or deleting a test is `not fixed`.
+Verify failures count as rounds too, so an earlier round may have no review. If an earlier `review-*.md` exists in the run folder, use the latest one (the previous review). Otherwise review the whole diff against the base commit as in round 1, and write "none (no previous review)" under Previous findings.
+
+With a previous review:
+
+1. **Previous findings first.** For each `blocking` finding in the previous review, check the code: `fixed` or `not fixed`, with `file:line`. A finding fixed by weakening, skipping or deleting a test is `not fixed`.
 2. A `not fixed` finding is raised again as `blocking` with a new ID that names the old one (`R2-1 (was R1-3)`).
-3. Then see what the fix round changed: `git diff <Reviewed HEAD of review-<N-1>.md>`. Review those changes fully. Raise a new `blocking` finding anywhere in the diff if you find one; no new nits on code unchanged since the previous round, and do not repeat earlier nits.
+3. Then see what changed since: `git diff <its Reviewed HEAD> -- . ':(exclude)docs/nopowers/'` (leaves out the run folder). Review those changes fully. Raise a new `blocking` finding anywhere in the diff if you find one; no new nits on code unchanged since the previous round, and do not repeat earlier nits.
 
 ## 6. Write review-<N>.md
 
@@ -74,7 +78,7 @@ Verdict: pass | fail
 Base commit: <sha> · Reviewed HEAD: <git rev-parse HEAD> · Blocking: <n> · Nits: <n>
 
 ## Previous findings
-none (round 1) | table:
+none (round 1) | none (no previous review) | table:
 
 | ID | Status | Evidence |
 |----|--------|----------|
