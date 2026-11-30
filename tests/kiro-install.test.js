@@ -165,3 +165,64 @@ test('reinstall removes stale skill files and manifest-listed stale skills, keep
   assert.equal(fs.readFileSync(path.join(target, 'skills', 'mine', 'SKILL.md'), 'utf8'), 'mine');
   assert.ok(fs.existsSync(path.join(target, 'skills', 'tdd', 'SKILL.md')));
 });
+
+// Final review fixes --------------------------------------------------------------------
+
+const { spawnSync } = require('node:child_process');
+const INSTALL = path.join(__dirname, '..', 'kiro', 'install.js');
+
+test('same-named user skill dir not owned by nopowers -> abort, nothing deleted', () => {
+  const { project, target } = mk();
+  fs.mkdirSync(path.join(target, 'skills', 'tdd'), { recursive: true });
+  fs.writeFileSync(path.join(target, 'skills', 'tdd', 'SKILL.md'), 'mine');
+  assert.throws(() => install({ target, projectDir: project, global: false }), (e) => {
+    assert.equal(e.code, 'NOPOWERS_SKILL_CONFLICT');
+    assert.match(e.message, /skills[\\/]tdd/);
+    return true;
+  });
+  assert.equal(fs.readFileSync(path.join(target, 'skills', 'tdd', 'SKILL.md'), 'utf8'), 'mine');
+  assert.ok(!fs.existsSync(path.join(target, 'agents', 'nopowers.json')));
+});
+
+test('conflict + force -> overwritten; reinstall over own manifest -> no conflict', () => {
+  const { project, target } = mk();
+  fs.mkdirSync(path.join(target, 'skills', 'tdd'), { recursive: true });
+  fs.writeFileSync(path.join(target, 'skills', 'tdd', 'SKILL.md'), 'mine');
+  install({ target, projectDir: project, global: false, force: true });
+  assert.notEqual(fs.readFileSync(path.join(target, 'skills', 'tdd', 'SKILL.md'), 'utf8'), 'mine');
+  assert.doesNotThrow(() => install({ target, projectDir: project, global: false }));
+});
+
+test('CLI: conflict exits non-zero listing the dirs; --force installs', () => {
+  const { project, target } = mk();
+  fs.mkdirSync(path.join(target, 'skills', 'breakdown'), { recursive: true });
+  fs.writeFileSync(path.join(target, 'skills', 'breakdown', 'SKILL.md'), 'mine');
+  const r = spawnSync('node', [INSTALL, '--project', project], { encoding: 'utf8' });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /skills[\\/]breakdown/);
+  assert.match(r.stderr, /--force/);
+  assert.equal(fs.readFileSync(path.join(target, 'skills', 'breakdown', 'SKILL.md'), 'utf8'), 'mine');
+  const f = spawnSync('node', [INSTALL, '--project', project, '--force'], { encoding: 'utf8' });
+  assert.equal(f.status, 0, f.stderr);
+});
+
+test('v3 shell deny rule excludes the .env.example forms', () => {
+  const { project, target } = mk();
+  install({ target, projectDir: project, global: false });
+  const sh = readJson(path.join(target, 'agents', 'nopowers.json')).permissions.rules.find((r) => r.capability === 'shell');
+  assert.ok(sh.match.includes('cat .env.*'));
+  for (const x of ['cat .env.example', 'source .env.example', 'cat */.env.example']) assert.ok((sh.exclude || []).includes(x), x);
+});
+
+test('CLI --global ignores cwd overrides unless --project is given', () => {
+  const { project } = mk({ disable: ['bash.push-main'] });
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'np-home-'));
+  const env = { ...process.env, HOME: home, USERPROFILE: home };
+  const agent = () => JSON.stringify(readJson(path.join(home, '.kiro', 'agents', 'nopowers.json')).toolsSettings.execute_bash);
+  let r = spawnSync('node', [INSTALL, '--global'], { cwd: project, env, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(agent().includes('push'));
+  r = spawnSync('node', [INSTALL, '--global', '--project', project], { cwd: project, env, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(!agent().includes('push'));
+});
