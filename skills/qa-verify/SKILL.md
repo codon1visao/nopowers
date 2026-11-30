@@ -38,7 +38,7 @@ A case the environment cannot run (no DB, no seed user, app not startable, brows
 ## 3. Run each case
 
 1. Write one test per case, named with the case ID first: `TC-4 signup with an invalid email shows an error`. Its assertions check the Expected column.
-2. Run your test files with the command your surface skill gives. Save the runner output to `evidence/`.
+2. Run your test files with the command your surface skill gives, with retries off. Save the runner output to `evidence/`.
 3. A test that breaks on its own bug (bad selector, import error, wrong setup) is your bug: fix the test and run again. The status must describe the app, not your test code.
 4. Pick the status:
    - **PASS**: the run shows the Expected result, and the evidence files exist.

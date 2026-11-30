@@ -78,8 +78,8 @@ Skill: `tdd`. One subagent per subtask. Reads `breakdown.md` (and in a fix round
 Skills: `qa-verify`, plus `frontend-testing` or `backend-testing`. QA subagents never share context with implementers; they test against the planned test cases in `breakdown.md`, not against the code. Round `<N>` starts at 1.
 
 1. Dispatch in parallel one QA subagent per surface present in `breakdown.md`: frontend → `qa-verify` + `frontend-testing`; backend → `qa-verify` + `backend-testing` (`both` gets both). Each writes `qa-<surface>-<N>.md` (test-case table rows) and its files under `evidence/`.
-2. After they return, run the full existing test suite and the build once (follow `qa-verify`); save the output under `evidence/`.
-3. `e2e` skipped (version-bump, `verify: build-tests-changelog`): no QA subagents; run the build and existing tests, and check that the version and changelog agree. Evidence = command output.
+2. After they return, run the full existing test suite and the build once (follow `qa-verify`); save the output under `evidence/` and write the results, with the unit-only (surface `none`) cases, to `qa-none-<N>.md`.
+3. `e2e` skipped (version-bump, `verify: build-tests-changelog`): no QA subagents; run the build and existing tests, and check that the version and changelog agree (follow `qa-verify`). Evidence = command output; results go to `qa-none-<N>.md`.
 4. A case the environment cannot run (no DB, no seed user, app not startable) is BLOCKED with the reason. BLOCKED is never reported as pass and is not a code failure: it does not start a fix round.
 5. Any failed case, test or build → round `<N>` failed: go back to implement with the failing cases as a fix round (see the round limit under review). Otherwise commit the files QA wrote, then go to review.
 
@@ -92,6 +92,6 @@ Skill: `code-review`. One fresh subagent per round. Reads the diff against the b
 - Limit: `review.max_rounds` (max_rounds: 3) counts verify and review failures alike. If round 3 fails, stop: show the open failures or findings, ask the user how to proceed and wait.
 - Nits are listed in the report, never fixed automatically.
 
-**Final report.** On pass, write `report.md`: category, what changed (commits), the test-case table merged from `qa-*.md` (frontend rows per viewport), evidence links, BLOCKED cases listed first, review verdict and rounds used, nits. A run with BLOCKED cases is "partially verified". Commit the run folder.
+**Final report.** On pass, write `report.md`: category, what changed (commits), the test-case table built from the final round's `qa-*-<N>.md` as `qa-verify` describes (frontend rows per viewport, BLOCKED cases first, every planned case listed), evidence links, review verdict and rounds used, nits. A run with BLOCKED cases is "partially verified". Commit the run folder.
 
 **⏸ Checkpoint end.** Print the summary and the test-case table in chat (copy-ready markdown), link `report.md`, ask the user and wait.

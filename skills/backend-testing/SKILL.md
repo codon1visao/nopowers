@@ -56,10 +56,10 @@ Every request in a case goes through `call`. It sends the request, then saves `e
 
 ```ts
 // test/evidence.ts
-import fs from 'node:fs';
-import path from 'node:path';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { INestApplication } from '@nestjs/common';
-import request from 'supertest';
+import request from 'supertest'; // no esModuleInterop (Nest <= 10): import * as request from 'supertest'
 
 const DIR = process.env.EVIDENCE_DIR ?? path.join(__dirname, '..', 'test-results', 'evidence');
 const SECRET = /authorization|cookie|token|secret|password|api[-_]?key/i;

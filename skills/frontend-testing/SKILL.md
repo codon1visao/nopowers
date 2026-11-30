@@ -52,8 +52,8 @@ Every test imports `test` from this file. After each test, pass or fail, it save
 
 ```ts
 // e2e/evidence.ts
-import fs from 'node:fs';
-import path from 'node:path';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { test as base } from '@playwright/test';
 
 const DIR = process.env.EVIDENCE_DIR ?? 'test-results/evidence';
@@ -108,15 +108,15 @@ test('TC-4 signup with an invalid email shows an error', async ({ page }) => {
 From the frontend package, with evidence going to the run folder (absolute path):
 
 ```
-EVIDENCE_DIR=<run-folder>/evidence npx playwright test e2e/<slug>.spec.ts --reporter=list
+EVIDENCE_DIR=<run-folder>/evidence npx playwright test e2e/<slug>.spec.ts --retries=0 --reporter=list
 ```
 
-Save the full output to `evidence/playwright-<N>.txt`. Every case must produce `evidence/<case-id>-mobile.png`, `evidence/<case-id>-desktop.png` and the matching `.json` files; a missing file means the capture failed: fix and run again.
+`--retries=0` overrides any `retries` in the config: a retry would hide a flaky case behind its last attempt. Save the full output to `evidence/playwright-<N>.txt`. Every case must produce `evidence/<case-id>-mobile.png`, `evidence/<case-id>-desktop.png` and the matching `.json` files; a missing file means the capture failed: fix and run again.
 
 ## 6. Rows
 
 Two rows per case, mobile then desktop, each from its own JSON:
 
 - Viewport: `<width>×<height>` from `viewport`. User agent: `userAgent`, the full string.
-- Status: `passed` → PASS; `failed` or `timedOut` → FAIL, Actual from `error` (shortened to one line). A case that passes on one project and fails on the other gets PASS on one row and FAIL on the other.
+- Status: `passed` → PASS; `failed` or `timedOut` → FAIL, Actual from `error` (shortened to one line); `skipped` or `interrupted` is never PASS: find out why and run again, or mark BLOCKED with the reason if the environment stopped it. A case that passes on one project and fails on the other gets PASS on one row and FAIL on the other.
 - Evidence: `[png](evidence/TC-4-mobile.png) [json](evidence/TC-4-mobile.json)`.

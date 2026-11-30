@@ -30,14 +30,15 @@ const REQUIRED = {
   ],
   'qa-verify': [
     '| ID | Case | Steps | Expected | Actual | Viewport | User agent | Status | Evidence |',
-    'BLOCKED', 'partially verified', 'never', 'report.md', 'parallel', 'full test suite', 'version-bump',
+    'BLOCKED', 'partially verified', 'never', 'report.md', 'parallel', 'full test suite', 'version-bump', 'qa-none-<N>.md',
   ],
   'frontend-testing': [
     '390', '844', '1440', '900', 'iPhone 14', 'Desktop Chrome', 'page.viewportSize()', 'navigator.userAgent',
-    'webServer', '-mobile.png', '-desktop.png', '@playwright/test',
+    'webServer', '-mobile.png', '-desktop.png', '@playwright/test', '--retries=0',
   ],
   'backend-testing': [
     'supertest', 'test/', '.e2e-spec.ts', 'Test.createTestingModule', 'redact', 'authorization', 'cookie', 'evidence/',
+    "import * as fs from 'node:fs'",
   ],
 };
 
@@ -47,6 +48,7 @@ const TASK_FLOW_SKILLS = ['breakdown', 'tdd', 'qa-verify', 'frontend-testing', '
 const TASK_FLOW_REQUIRED = [
   'nopowers/<slug>', 'docs/nopowers/', 'BLOCKED', 'max_rounds: 3', 'base commit', 'never push', '.gitignore',
   'evidence/', 'dirty', 'one commit per subtask', 'fix round', 'blocking', 'files QA wrote', 'Planned installs',
+  'qa-none-<N>.md', 'as `qa-verify` describes',
 ];
 // Spec §6.2, compared with `#` comments and trailing spaces stripped.
 const TASK_FLOW_FRONTMATTER = [
