@@ -95,3 +95,27 @@ test('globToRegExp', () => {
   assert.ok(!globToRegExp('*.pem').test('a/x.pem'));
   assert.ok(globToRegExp('a?c').test('abc'));
 });
+
+const BYPASS = [
+  './.nopowers//guards.json', '.nopowers//guards.json', 'a/../.nopowers/guards.json',
+  '.nopowers/../.nopowers/guards.json', 'src/../.nopowers/guards.json',
+  '/abs/proj/../proj/.nopowers/guards.json', '.NoPowers/guards.json',
+  '.ENV', '.Env.local', 'PACKAGE-LOCK.JSON', 'Dist/a.js', '.env.example.local', '/abs/proj/../x/.env',
+];
+for (const p of BYPASS) test(`bypass blocked: ${p}`, () => assert.equal(run(p, 'write').decision, 'block'));
+test('allow: .envrc, .ENV.EXAMPLE', () => {
+  assert.equal(run('.envrc', 'write').decision, 'allow');
+  assert.equal(run('.ENV.EXAMPLE', 'write').decision, 'allow');
+});
+test('protect glob sees normalized path', () => {
+  const ov = { ...EMPTY_OVERRIDES, protect: ['secrets/**'] };
+  assert.equal(run('a/../secrets//x', 'write', { overrides: ov }).ruleId, 'files.protect');
+});
+test('toRel normalization', () => {
+  assert.equal(toRel('/abs/proj/../proj/a', '/abs/proj'), 'a');
+  assert.equal(toRel('../x', '/abs/proj'), '../x');
+});
+test('glob does not overmatch sibling prefix', () => {
+  assert.ok(!globToRegExp('src/generated/**').test('src/generatedX/a.ts'));
+  assert.ok(globToRegExp('src/generated/**').test('src/generated/a.ts'));
+});
