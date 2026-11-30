@@ -1,0 +1,13 @@
+{
+  "session_id": "abc123",
+  "cwd": "/Users/me/proj",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Edit",
+  "tool_input": {
+    "file_path": "/Users/me/proj/src/app.ts",
+    "old_string": "const a = 1;",
+    "new_string": "const a = 2;",
+    "replace_all": false
+  },
+  "tool_use_id": "toolu_01GHI789"
+}

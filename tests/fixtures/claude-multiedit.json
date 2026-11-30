@@ -1,0 +1,17 @@
+{
+  "session_id": "abc123",
+  "cwd": "/Users/me/proj",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "MultiEdit",
+  "tool_input": {
+    "file_path": "/Users/me/proj/src/app.ts",
+    "edits": [
+      {
+        "old_string": "a",
+        "new_string": "b",
+        "replace_all": false
+      }
+    ]
+  },
+  "tool_use_id": "toolu_01JKL012"
+}

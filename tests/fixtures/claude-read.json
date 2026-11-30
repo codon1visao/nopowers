@@ -1,0 +1,12 @@
+{
+  "session_id": "abc123",
+  "cwd": "/Users/me/proj",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Read",
+  "tool_input": {
+    "file_path": "/Users/me/proj/.env",
+    "offset": 10,
+    "limit": 50
+  },
+  "tool_use_id": "toolu_01MNO345"
+}

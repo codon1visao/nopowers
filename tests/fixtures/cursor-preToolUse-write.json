@@ -1,0 +1,13 @@
+{
+  "tool_name": "Write",
+  "tool_input": {
+    "file_path": "/project/package-lock.json",
+    "content": "{}"
+  },
+  "tool_use_id": "def456",
+  "cwd": "/project",
+  "hook_event_name": "preToolUse",
+  "workspace_roots": [
+    "/project"
+  ]
+}

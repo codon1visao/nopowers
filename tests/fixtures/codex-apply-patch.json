@@ -1,0 +1,13 @@
+{
+  "session_id": "0198f1a2",
+  "cwd": "/Users/me/proj",
+  "hook_event_name": "PreToolUse",
+  "model": "gpt-5",
+  "permission_mode": "default",
+  "turn_id": "turn-001",
+  "tool_name": "apply_patch",
+  "tool_use_id": "call_def456",
+  "tool_input": {
+    "command": "*** Begin Patch\n*** Update File: package-lock.json\n@@\n-  \"a\": 1\n+  \"a\": 2\n*** End Patch\n"
+  }
+}
