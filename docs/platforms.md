@@ -10,11 +10,11 @@ Design rule for the guard code: parse payloads leniently (accept every field ali
 |---|---|---|---|---|
 | Session start event | `SessionStart` | `SessionStart` | `sessionStart` | `SessionStart` (IDE, CLI v3); 2.x: `agentSpawn` |
 | Before shell | `PreToolUse` matcher `Bash` | `PreToolUse` matcher `Bash` | `beforeShellExecution` (or `preToolUse` matcher `Shell`) | `PreToolUse` matcher `shell`; 2.x: `preToolUse` matcher `execute_bash` |
-| Before write/edit | `PreToolUse` matcher `Write\|Edit` (also `NotebookEdit`) | `PreToolUse` matcher `apply_patch` (aliases `Edit`, `Write`) | `preToolUse` matcher `Write` (no dedicated before-edit event; `afterFileEdit` is post-only) | `PreToolUse` matcher `write`; 2.x: `fs_write` |
+| Before write/edit | `PreToolUse` matcher `Write\|Edit` (also `NotebookEdit`) | `PreToolUse` matcher `apply_patch` (aliases `Edit`, `Write`) | `preToolUse` matcher `Write\|Delete` (no dedicated before-edit event; `afterFileEdit` is post-only) | `PreToolUse` matcher `write`; 2.x: `fs_write` |
 | Before read | `PreToolUse` matcher `Read` | none: Codex has no read tool, reads happen through shell (`cat`) or MCP, so only the shell guard sees them | `beforeReadFile` (or `preToolUse` matcher `Read`) | `PreToolUse` matcher `read`; 2.x: `fs_read` |
 | Deny | JSON `permissionDecision:"deny"` or exit 2 + stderr | same JSON or exit 2 + stderr | JSON `permission:"deny"` or exit 2 | exit 2 + stderr (no documented JSON deny) |
 | Ask | `permissionDecision:"ask"` (works) | `"ask"` parsed but **unsupported: hook marked failed and the tool call CONTINUES**; never emit it | `permission:"ask"` works on `beforeShellExecution`; on `preToolUse` accepted but not enforced | unsupported in hooks |
-| Plugin manifest ships hooks | yes | yes (default file `hooks/hooks.json`; user must trust in `/hooks`) | yes (command-type only) | no plugin system; hooks live in workspace `.kiro/hooks/*.json` or agent config |
+| Plugin manifest ships hooks | yes | yes (file `hooks/codex.json`, referenced from the manifest; user must trust in `/hooks`) | yes (command-type only) | no plugin system; hooks live in workspace `.kiro/hooks/*.json` or agent config |
 | Hooks fire inside subagents | yes (official) | unverified | unverified | no per docs (hook triggers are isolated per sub-agent); permissions still apply |
 | Subagent tool | `Agent` | `spawn_agent` (+ `wait_agent`, `followup_task`) | Task tool (name not documented) | `invoke_sub_agent` (alias `use_subagent`, selector `subagent`) |
 | Skills dir | plugin `skills/` | plugin `skills/` | plugin `skills/`, `.cursor/skills/`, `.agents/skills/` | `.kiro/skills/<name>/SKILL.md` |
@@ -23,11 +23,11 @@ Design rule for the guard code: parse payloads leniently (accept every field ali
 
 ## 1. Claude Code
 
-### 1.1 Hook wiring (plugin `hooks/hooks.json`)
+### 1.1 Hook wiring (plugin file `hooks/claude.json`)
 
 - official https://code.claude.com/docs/en/hooks : plugin hooks file has optional top-level `description` and a `hooks` object keyed by event; each event holds matcher groups with a `hooks` array of handlers. Plugin hooks merge with user/project hooks.
 - Plugin root env var: **`CLAUDE_PLUGIN_ROOT`** (official; also usable as `${CLAUDE_PLUGIN_ROOT}` placeholder inside the command string and exported to the process). Also `CLAUDE_PLUGIN_DATA`, `CLAUDE_PROJECT_DIR`.
-- Hook file location inside a plugin: `hooks/hooks.json` (ref; official page does not state the path explicitly, it only shows the format).
+- nopowers hook file: **`hooks/claude.json`** (one hook file per platform: `hooks/claude.json`, `hooks/codex.json`, `hooks/cursor.json`). Because Claude Code's default discovery path is `hooks/hooks.json` (ref), `.claude-plugin/plugin.json` must declare `"hooks": "./hooks/claude.json"`. Custom hook path in the Claude manifest: official plugin docs describe a `hooks` manifest field, but this is **unverified** here (the hooks page only shows the file format); fallback if it does not load: ship a `hooks/hooks.json` identical to `claude.json`.
 
 ```json
 {
@@ -213,7 +213,7 @@ Exit codes (official): `0` success (JSON on stdout applied; no output = no decis
 ### 1.7 Plugin manifest and install-from-git
 
 - official https://code.claude.com/docs/en/plugin-marketplaces
-- `.claude-plugin/plugin.json` (ref example: `name`, `description`, `version`, `author{name,email}`, `homepage`, `repository`, `license`, `keywords`). `skills/` and `hooks/hooks.json` are auto-discovered from the plugin root.
+- `.claude-plugin/plugin.json` (ref example: `name`, `description`, `version`, `author{name,email}`, `homepage`, `repository`, `license`, `keywords`). `skills/` is auto-discovered from the plugin root; hooks come from the `hooks` manifest field pointing at `./hooks/claude.json` (see 1.1, unverified).
 - `.claude-plugin/marketplace.json` requires `name`, `owner`, `plugins[]`; each plugin needs `name` and `source` (relative path `"./"` for a plugin at the repo root: ref).
 ```json
 {
@@ -243,11 +243,12 @@ Docs moved: `developers.openai.com/codex/*` now redirects to `learn.chatgpt.com/
 
 - Hooks are **on by default**; disable with `[features] hooks = false` (`codex_hooks` is a deprecated alias) (official). local: `codex features list` shows `hooks stable true`, `plugin_hooks removed false` (the old plugin-hooks gate has been removed, so no flag is needed).
 - hooks.json locations (official): `/etc/codex/hooks.json`, `$CODEX_HOME/hooks.json` (default `~/.codex/hooks.json`), trusted project `.codex/hooks.json`, or inline `[hooks]` in `config.toml`.
-- Plugin-shipped hooks (official): enabled plugins bundle hooks via `hooks/hooks.json` in the plugin root (default discovery), or `extensions.com.openai.hooks`, or legacy `hooks` key in `.codex-plugin/plugin.json` (ref uses `"hooks": {}`). Paths start with `./`.
+- Plugin-shipped hooks (official): enabled plugins bundle hooks via `hooks/hooks.json` in the plugin root (default discovery), or `extensions.com.openai.hooks`, or legacy `hooks` key in `.codex-plugin/plugin.json` (ref uses `"hooks": {}`). nopowers uses its own file `hooks/codex.json` (below), declared through the manifest `hooks` key. Paths start with `./`.
 - **Trust**: installing/enabling a plugin does not trust its hooks; user reviews and trusts each hook in `/hooks` (CLI) or Settings > Hooks (desktop). Trust is tied to the hook hash, so any edit needs re-review. `--dangerously-bypass-hook-trust` skips for one run.
 - Caveat (official, ambiguous): plugin guide says "lifecycle hooks are supported only for plugins installed manually in the Codex desktop app" and plugins with hooks are not eligible for the public directory. The hooks page says CLI plugins can bundle hooks. Treat CLI plugin hooks as likely working but **unverified end to end**; the install doc must also give the manual fallback (copy the hooks block into `~/.codex/hooks.json` with absolute paths).
 - Plugin root env: **`PLUGIN_ROOT`** and `PLUGIN_DATA`, plus `CLAUDE_PLUGIN_ROOT` / `CLAUDE_PLUGIN_DATA` for compatibility (official). So a hook command can reuse `${CLAUDE_PLUGIN_ROOT}` but `PLUGIN_ROOT` is the Codex-native one. Handler types: `command`, `mcp_tool`; timeout in seconds, default 600.
 
+File `hooks/codex.json`:
 ```json
 {
   "hooks": {
@@ -378,7 +379,7 @@ File paths must be extracted from the patch text: lines starting `*** Add File: 
 
 ### 2.7 Manifest and install-from-git
 
-- `.codex-plugin/plugin.json` (ref example; official says `skills` is optional because root `skills/` is auto-discovered, `interface` presentation fields live under `extensions.com.openai.interface` in the new portable layout, and `extensions.com.openai` replaces rather than merges with the overlay). Minimal safe manifest (works with both layouts):
+- `.codex-plugin/plugin.json` (ref example; official says `skills` is optional because root `skills/` is auto-discovered, `interface` presentation fields live under `extensions.com.openai.interface` in the new portable layout, and `extensions.com.openai` replaces rather than merges with the overlay). Manifest (works with both layouts; the `hooks` value is the only unverified field):
 ```json
 {
   "name": "nopowers",
@@ -387,10 +388,10 @@ File paths must be extracted from the patch text: lines starting `*** Add File: 
   "author": { "name": "nopowers contributors" },
   "license": "MIT",
   "skills": "./skills/",
-  "hooks": "./hooks/hooks-codex.json"
+  "hooks": "./hooks/codex.json"
 }
 ```
-  (`"hooks"` as a path string is **unverified**; ref uses `"hooks": {}`; official default is to discover `hooks/hooks.json`, which on Claude Code is the Claude-format file. Both use the same `{"hooks":{Event:[{matcher,hooks:[...]}]}}` structure, so one `hooks/hooks.json` may serve both if commands use only `CLAUDE_PLUGIN_ROOT`, which both export. Preferred plan: a single `hooks/hooks.json` with `${CLAUDE_PLUGIN_ROOT}` and a `--platform` auto-detect from env, avoiding a Codex-specific file.)
+  (`"hooks": "./hooks/codex.json"` as a path string is **unverified**: official docs list `extensions.com.openai.hooks` (single path, array or inline object, paths start `./`) and a legacy `hooks` key, ref uses `"hooks": {}`. If the string form is rejected, switch to `"extensions": {"com.openai": {"hooks": "./hooks/codex.json"}}` or inline the object. Codex needs its own file because its edit tool is `apply_patch`, not `Edit|Write`, and it has no `Read` matcher.)
 - Marketplace `.agents/plugins/marketplace.json` (official locations: repo `.agents/plugins/marketplace.json`, personal `~/.agents/plugins/marketplace.json`, legacy-compatible `.claude-plugin/marketplace.json`, so Codex can also read the Claude marketplace file). Entry fields `name`, `source`, `policy{installation,authentication}`, `category`. Source types (official): `local` `{"source":"local","path":"./"}` (path relative to marketplace root, starting `./`), `url` (plugin at repo root), `git-subdir`, `npm`.
 ```json
 {
@@ -420,27 +421,28 @@ official sources: https://cursor.com/docs/hooks , https://cursor.com/docs/plugin
 
 - Locations (official): project `.cursor/hooks.json`, user `~/.cursor/hooks.json`; Enterprise, Team and plugin hooks also load. Top-level `version: 1`; per-hook keys: `command` (required), `type` (`command`|`prompt`), `timeout`, `loop_limit`, `failClosed`, `matcher`. Plugins can ship hooks, **command-type only**.
 - Env vars (official): `CURSOR_PROJECT_DIR` (workspace root; alias `CLAUDE_PROJECT_DIR`), `CURSOR_PLUGIN_ROOT` (plugin install dir, for plugin hooks), `CURSOR_VERSION`, `CURSOR_USER_EMAIL`, `CURSOR_TRANSCRIPT_PATH`. ref: superpowers detects Cursor by `CURSOR_PLUGIN_ROOT`, noting Cursor may also set `CLAUDE_PLUGIN_ROOT`.
-- ref `hooks/hooks-cursor.json` uses a relative command (`./hooks/run-hook.cmd session-start`): relative to the plugin root for plugin hooks (ref behaviour; official says project hooks run from project root and user hooks from `~/.cursor/`, and is silent for plugins: relative-path resolution for plugin hooks is unverified, so prefer an absolute `${CURSOR_PLUGIN_ROOT}` expansion done by a shell: `sh -c 'node "$CURSOR_PLUGIN_ROOT/hooks/guard.js" --platform cursor'`).
+- nopowers hook file: **`hooks/cursor.json`** (declared as `"hooks": "./hooks/cursor.json"` in `.cursor-plugin/plugin.json`, as the ref does with its `hooks-cursor.json`). The ref uses a relative command (`./hooks/run-hook.cmd session-start`): relative to the plugin root for plugin hooks (ref behaviour; official says project hooks run from project root and user hooks from `~/.cursor/`, and is silent for plugins: relative-path resolution for plugin hooks is unverified, so every nopowers command uses the `$CURSOR_PLUGIN_ROOT` form through a shell: `sh -c 'node "$CURSOR_PLUGIN_ROOT/hooks/guard.js" --platform cursor'`). Guards fail OPEN project-wide, so no `failClosed` is set (default behaviour: crashes and timeouts allow; note exit 2 still denies, and invalid JSON on a permission hook still blocks per official docs, so the guard must always print valid JSON or nothing).
+File `hooks/cursor.json`:
 ```json
 {
   "version": 1,
   "hooks": {
     "sessionStart": [
-      { "command": "node ./hooks/session-start.js --platform cursor" }
+      { "command": "sh -c 'node \"$CURSOR_PLUGIN_ROOT/hooks/session-start.js\" --platform cursor'" }
     ],
     "beforeShellExecution": [
-      { "command": "node ./hooks/guard.js --platform cursor", "failClosed": true }
+      { "command": "sh -c 'node \"$CURSOR_PLUGIN_ROOT/hooks/guard.js\" --platform cursor'" }
     ],
     "preToolUse": [
-      { "command": "node ./hooks/guard.js --platform cursor", "matcher": "Write", "failClosed": true }
+      { "command": "sh -c 'node \"$CURSOR_PLUGIN_ROOT/hooks/guard.js\" --platform cursor'", "matcher": "Write|Delete" }
     ],
     "beforeReadFile": [
-      { "command": "node ./hooks/guard.js --platform cursor", "failClosed": true }
+      { "command": "sh -c 'node \"$CURSOR_PLUGIN_ROOT/hooks/guard.js\" --platform cursor'" }
     ]
   }
 }
 ```
-(Event names, `matcher`, `failClosed` official. Using `preToolUse` matcher `Write` for edits: official lists `Write` as a matcher tool type; the `Delete` tool type also exists, add `Write|Delete`.)
+(Event names and `matcher` are official. Edits use `preToolUse` matcher `Write|Delete`: official lists both `Write` and `Delete` as tool types for `preToolUse`; whether `Write` covers in-place edits is unverified. `$CURSOR_PLUGIN_ROOT` being set for plugin hooks is official.)
 
 ### 3.2 Events (official)
 
@@ -481,7 +483,7 @@ Deny / ask output (official):
 ```json
 { "permission": "ask", "user_message": "kubectl delete needs your confirmation.", "agent_message": "Awaiting user approval." }
 ```
-Exit code 2 = deny. Exit 0 with JSON uses the JSON; **invalid JSON or schema mismatch on a permission hook blocks the action**. Other exit codes, crashes, timeouts fail open unless `failClosed: true`.
+Exit code 2 = deny. Exit 0 with JSON uses the JSON; **invalid JSON or schema mismatch on a permission hook blocks the action**. Other exit codes, crashes, timeouts fail open unless `failClosed: true` (nopowers does not set it).
 
 beforeReadFile stdin (official)
 ```json
@@ -530,7 +532,7 @@ preToolUse Read: `tool_input.file_path` unverified (same defensive parse).
 
 ### 3.5 Manifest and install
 
-- `.cursor-plugin/plugin.json`: only `name` required; ref example adds `displayName`, `description`, `version`, `author`, `homepage`, `repository`, `license`, `keywords`, `skills: "./skills/"`, `hooks: "./hooks/hooks-cursor.json"`. Components: rules, skills, agents, commands, MCP servers, hooks. `.cursor-plugin/marketplace.json` for multi-plugin repos (format not given on the fetched page: unverified; use the Claude marketplace shape as best evidence).
+- `.cursor-plugin/plugin.json`: only `name` required; ref example adds `displayName`, `description`, `version`, `author`, `homepage`, `repository`, `license`, `keywords`, `skills: "./skills/"`, `hooks: "./hooks/cursor.json"`. Components: rules, skills, agents, commands, MCP servers, hooks. `.cursor-plugin/marketplace.json` for multi-plugin repos (format not given on the fetched page: unverified; use the Claude marketplace shape as best evidence).
 - Install paths (official): (a) **Customize > From GitHub Repository** (skills page; repo needs `.cursor-plugin/marketplace.json`); (b) Team/Enterprise admin: Dashboard > Plugins & MCPs > Add Marketplace > Import from Repo (GitHub/GitLab/Bitbucket/Azure DevOps URL), Teams allows one imported marketplace; (c) local dev: copy to `~/.cursor/plugins/local/nopowers` then restart or "Developer: Reload Window" (Enterprise: "Allow Local Plugin Imports" off by default). No documented CLI command such as `/add-plugin`. Public listing is manual review by Cursor.
 - Skills dirs (official): project `.agents/skills/`, `.cursor/skills/`; user `~/.agents/skills/`, `~/.cursor/skills/`; compat `.claude/skills/`, `.codex/skills/`. Frontmatter: `name` (must match folder), `description`, optional `paths`, `disable-model-invocation`, `metadata`.
 - Plan for `nopowers`: README documents (a) From GitHub Repository, (b) team marketplace import, (c) local copy; fallback `install` script copies the plugin dir into `~/.cursor/plugins/local/nopowers`.
