@@ -104,3 +104,14 @@ test('respond ask on codex/kiro -> block with exact message', () => {
     assert.ok(r.stderr.includes(ASK_MESSAGE));
   }
 });
+
+test('respond ask on cursor preToolUse -> deny with ASK_MESSAGE (ask not enforced there)', () => {
+  const r = respond('cursor', ASKD, 'preToolUse');
+  const o = JSON.parse(r.stdout);
+  assert.equal(o.permission, 'deny');
+  assert.ok(o.user_message.includes(ASK_MESSAGE));
+  assert.ok(o.agent_message.includes(ASK_MESSAGE));
+  assert.equal(r.exitCode, 0);
+  // other cursor events keep ask
+  assert.equal(JSON.parse(respond('cursor', ASKD, 'beforeShellExecution').stdout).permission, 'ask');
+});

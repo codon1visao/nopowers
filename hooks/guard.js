@@ -85,7 +85,7 @@ function main() {
     );
   }
 
-  const r = respond(platform, decision);
+  const r = respond(platform, decision, payload && payload.hook_event_name);
   if (r.stdout) process.stdout.write(r.stdout + '\n');
   if (r.stderr) process.stderr.write(r.stderr + '\n');
   return r.exitCode;

@@ -1,0 +1,8 @@
+{
+  "name": "nopowers",
+  "description": "nopowers plugin marketplace",
+  "owner": { "name": "nopowers contributors" },
+  "plugins": [
+    { "name": "nopowers", "source": "./", "description": "Lightweight workflow skills and guards", "version": "0.1.0" }
+  ]
+}

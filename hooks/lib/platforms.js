@@ -81,7 +81,7 @@ function normalize(platform, payload) {
   }
 }
 
-function respond(platform, decision) {
+function respond(platform, decision, eventName) {
   const none = { stdout: '', stderr: '', exitCode: 0 };
   if (!decision || decision.decision === 'allow') return none;
   let isAsk = decision.decision === 'ask';
@@ -98,6 +98,10 @@ function respond(platform, decision) {
     return { stdout: JSON.stringify(out), stderr: '', exitCode: 0 };
   }
   if (platform === 'cursor') {
+    // Cursor preToolUse accepts "ask" but does not enforce it (silently allows): degrade to deny.
+    if (isAsk && eventName === 'preToolUse') {
+      return { stdout: JSON.stringify({ permission: 'deny', user_message: `${ASK_MESSAGE} ${reason}`, agent_message: `${ASK_MESSAGE} ${reason}` }), stderr: '', exitCode: 0 };
+    }
     const out = isAsk
       ? { permission: 'ask', user_message: reason, agent_message: 'Awaiting user approval.' }
       : { permission: 'deny', user_message: reason, agent_message: reason };

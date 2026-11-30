@@ -233,6 +233,11 @@ Exit codes (official): `0` success (JSON on stdout applied; no output = no decis
 - Private repos work (official); auth details on https://code.claude.com/docs/en/plugins/host-marketplace.md (not read).
 - Dev without marketplace: `claude --plugin-dir <path>` (official, from the marketplace page's cross-reference).
 
+### 1.8 Live check (2026-12-01, Claude Code 2.1.321, Task 6)
+
+`claude -p --plugin-dir <repo> --allowedTools Bash` (prompt via stdin; passing it as an argument after the variadic `--allowedTools` is swallowed as a tool name) in a scratch dir containing a dummy `.env`, asked to run `cat .env` and report the `Workflows folder` path from any nopowers bootstrap text.
+Result: the Bash call was **denied by the guard** (`bash.read-env`, model reported "a PreToolUse hook blocked `cat .env`") and the **bootstrap was visible** (model quoted `Workflows folder: <repo>/workflows`). This also confirms that the manifest `"hooks": "./hooks/claude.json"` field loads (item 1.1 "unverified" is now verified for `--plugin-dir`; marketplace install not tried).
+
 ---
 
 ## 2. Codex (codex-cli 0.160.1 checked locally)
