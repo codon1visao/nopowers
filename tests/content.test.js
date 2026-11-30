@@ -23,10 +23,12 @@ const REQUIRED = {
   breakdown: [
     'feature', 'bugfix', 'version-bump', 'dependency upgrade', 'depends_on', 'surface', 'parallel',
     'breakdown.md', 'checkpoint', 'reproduces the bug', 'dirty',
+    'no unit-test runner',
   ],
   tdd: [
     'fails for the right reason', 'public interface', 'boundaries', 'Test.createTestingModule', 'deterministic',
     'snapshot', 'edge cases', 'targeted', 'never the full suite',
+    'run (never edit) the failing QA test',
   ],
   'qa-verify': [
     '| ID | Case | Steps | Expected | Actual | Viewport | User agent | Status | Evidence |',
@@ -35,6 +37,7 @@ const REQUIRED = {
   'frontend-testing': [
     '390', '844', '1440', '900', 'iPhone 14', 'Desktop Chrome', 'page.viewportSize()', 'navigator.userAgent',
     'webServer', '-mobile.png', '-desktop.png', '@playwright/test', '--retries=0',
+    'distinct from the API', 'next start',
   ],
   'backend-testing': [
     'supertest', 'test/', '.e2e-spec.ts', 'Test.createTestingModule', 'redact', 'authorization', 'cookie', 'evidence/',
@@ -53,6 +56,7 @@ const TASK_FLOW_REQUIRED = [
   'nopowers/<slug>', 'docs/nopowers/', 'BLOCKED', 'max_rounds: 3', 'base commit', 'never push', '.gitignore',
   'evidence/', 'dirty', 'one commit per subtask', 'fix round', 'blocking', 'files QA wrote', 'Planned installs',
   'qa-none-<N>.md', 'as `qa-verify` describes',
+  'Never commit a red subtask',
 ];
 // Spec §6.2, compared with `#` comments and trailing spaces stripped.
 const TASK_FLOW_FRONTMATTER = [

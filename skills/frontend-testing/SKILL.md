@@ -28,23 +28,25 @@ Two projects, and every case runs on both. The device presets carry the user age
 // playwright.config.ts
 import { defineConfig, devices } from '@playwright/test';
 
+const PORT = 3001; // the frontend's real port, not the API's
+
 export default defineConfig({
   testDir: './e2e',
-  use: { baseURL: 'http://localhost:3000' },
+  use: { baseURL: `http://localhost:${PORT}` },
   projects: [
     { name: 'mobile', use: { ...devices['iPhone 14'], viewport: { width: 390, height: 844 } } },
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {
-    command: 'npm run dev', // the project's own start script
-    url: 'http://localhost:3000',
+    command: `npm run dev -- -p ${PORT}`, // the project's own start script
+    url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
 });
 ```
 
-`webServer` starts the Next.js app. If pages need the API or a database, start them the project's way first (`qa-verify`, Environment); missing → those cases are BLOCKED.
+`webServer` starts the Next.js app. Use the frontend's real port (from its `dev` script or `.env.example`), distinct from the API: NestJS also defaults to 3000, and `reuseExistingServer` would then point the tests at the API. The dev server compiles each page on first visit; if the first tests time out, use `next build && next start` as the command or raise `timeout`. If pages need the API or a database, start them the project's way first (`qa-verify`, Environment); missing → those cases are BLOCKED.
 
 ## 3. Evidence fixture
 

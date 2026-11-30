@@ -68,6 +68,8 @@ Group subtasks so the main agent can dispatch each group in parallel:
 
 New or upgraded packages are installed once by the main agent before any implementer starts; implementers never install. For each, give the exact command and the package folder: `npm install @nestjs/schedule` in `apps/api`, `npm install -D @testing-library/user-event` in `apps/web`. Leave e2e tooling to QA; list only what the subtasks' code and unit/integration tests need. None → write "none".
 
+A package a subtask touches has no unit-test runner (common in a fresh Next.js app) → list its install under Installs (`npm i -D vitest @vitejs/plugin-react jsdom @testing-library/react` in `apps/web`) and give the runner config (`vitest.config.ts`, the `test` script) to one subtask, or to a small `S0` the others depend on.
+
 ## 8. Working tree
 
 From the `git status --porcelain` output in `task.md`:

@@ -17,7 +17,7 @@ You implement one subtask. You get the run-folder path, your subtask ID (or, in 
 
 - Edit only the files listed for your subtask. If you need another file, stop and report which one and why; another implementer may own it.
 - Do not install dependencies; the main agent already ran the planned installs. A missing package → stop and report.
-- Write unit and integration tests only, in `src/**/*.spec.ts` (or the project's unit-test location). No Playwright tests, no `test/*.e2e-spec.ts`: e2e belongs to verify.
+- Write unit and integration tests only, in `src/**/*.spec.ts` (or the project's unit-test location). No Playwright tests, no `test/*.e2e-spec.ts`: e2e belongs to verify. (Fix rounds may run, never edit, a failing QA test: section 6.)
 - Follow the run rules you were given.
 
 ## 3. The loop
@@ -72,6 +72,7 @@ Each test you write must pass every item below. Review checks the same list.
 You get failing case IDs (from `qa-<surface>-<N>.md`) or blocking findings (from `review-<N>.md`). For each:
 
 - Reproduce first: a test that fails because of the reported problem, then fix (same loop).
+- No unit-level reproduction possible (the failure only shows end to end)? Then run (never edit) the failing QA test, filtered to the case, as your RED before the fix and GREEN after: `npx playwright test e2e/cart.spec.ts -g "TC-4" --retries=0`, or the project's e2e script filtered to that case (`npx jest --config test/jest-e2e.json -t "TC-4"`). Say so in the report.
 - Never weaken, skip or delete a test, and never change a planned case's expected result to get green. If a planned case looks wrong, report it instead.
 - Stay in the files the fix names; ask through your report for more.
 

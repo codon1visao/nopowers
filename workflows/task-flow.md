@@ -69,6 +69,7 @@ Skill: `tdd`. One subagent per subtask. Reads `breakdown.md` (and in a fix round
 2. Dispatch each parallel group's subtasks in parallel; a subtask waits until everything in its `depends_on` is done.
 3. Isolation: parallel subtasks touch disjoint files in one shared working tree; each implementer runs only its own test files (targeted runs), never the full suite or a full build. E2E tests belong to verify.
 4. After a group returns, check each report says its tests are green, then commit: one commit per subtask, message naming the subtask.
+   Not green (`red` or `stopped`) → if it needs a file another subtask owns or a package, fix that (reassign the file, or install the package and commit it) and re-dispatch that subtask once; otherwise stop and ask the user, showing the report. Never commit a red subtask.
 5. `tdd` skipped (version-bump): edit the version and changelog files directly (no subagent needed), run the build, commit once.
 
 **Fix round:** the failing cases or blocking findings become fix subtasks, dispatched the same way. Commit once for the whole fix round.
