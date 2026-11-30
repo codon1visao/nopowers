@@ -10,7 +10,7 @@ TASK → BREAKDOWN ──⏸ checkpoint──▶ IMPLEMENT → VERIFY → REVIEW
                                       └── fail (≤3 rounds) ┘   round 3 fails → stop, ask user
 ```
 
-Requires Node 20+ (hooks and the Kiro installer are zero-dependency Node scripts). Replace `<repo-url>` below with this repo's git URL.
+Requires Node 20+ (hooks and the Kiro installer are zero-dependency Node scripts) and git (the workflow creates a branch and commits). Playwright (frontend QA) and Docker/a database (if your backend tests need them) are your project's own setup; when missing, QA marks the affected cases BLOCKED rather than faking a pass. Replace `<repo-url>` below with this repo's git URL.
 
 ## Claude Code
 
@@ -80,14 +80,14 @@ Cursor has no documented CLI install command. The `.cursor-plugin/marketplace.js
 Kiro has no plugin system, so a script copies nopowers into `.kiro/`:
 
 ```
-git clone <repo-url> nopowers
+git clone <repo-url> ~/nopowers
 cd <your-project>
-node ../nopowers/kiro/install.js            # this project: ./.kiro/
-node nopowers/kiro/install.js --global      # all projects: ~/.kiro/
-node nopowers/kiro/install.js --project <dir>
+node ~/nopowers/kiro/install.js                    # this project: ./.kiro/
+node ~/nopowers/kiro/install.js --global           # all projects: ~/.kiro/
+node ~/nopowers/kiro/install.js --project <dir>    # a project from anywhere
 ```
 
-It writes the skills, an always-on steering file (the bootstrap), guard hooks, and a `nopowers` custom agent carrying static deny permissions. Update with `git pull` and re-run the installer. **Re-run it after changing `.nopowers/guards.json` too**: the static denies are generated from it.
+It writes the skills, an always-on steering file (the bootstrap), guard hooks, and a `nopowers` custom agent carrying static deny permissions. Update with `git -C ~/nopowers pull` and re-run `node ~/nopowers/kiro/install.js` (same flags). **Re-run it after changing `.nopowers/guards.json` too**: the static denies are generated from it.
 
 **What's enforced here**
 
@@ -125,9 +125,9 @@ Shell rules (`bash.*`) and file rules (`files.*`). "Ask" means a confirmation pr
 | Rule id | What it does | Decision |
 |---|---|---|
 | `bash.rm-root` | recursive+force `rm` on `/`, `~`, `$HOME` | block |
-| `bash.push-main` | `git push` to `main`/`master` (incl. force) | block |
+| `bash.push-main` | `git push` to `main`/`master` (incl. force); a bare `git push` while on main/master too | block |
 | `bash.drop-db` | `DROP DATABASE` / `DROP SCHEMA`, `schema:drop` | block |
-| `bash.read-env` | reading `.env*` (not `.env.example`) via `cat`, `grep`, `source`, `cp`, `< .env`, ... | block |
+| `bash.read-env` | reading `.env*` (not `.env.example`) via `cat`, `grep`, `source`, `cp`, `< .env`, ... (`cp`/`mv` check sources only: a `.env` destination is allowed) | block |
 | `bash.ask.kubectl-delete` | `kubectl delete` | ask |
 | `bash.ask.helm-uninstall` | `helm uninstall` | ask |
 | `bash.ask.git-reset-hard` | `git reset --hard` | ask |
@@ -165,7 +165,7 @@ A missing file means defaults. Unknown ids print a warning on stderr and are ign
 | Claude Code | `/plugin marketplace update nopowers` |
 | Codex | `codex plugin marketplace upgrade nopowers`, then re-trust hooks in `/hooks` if they changed |
 | Cursor | re-sync the marketplace, or `git pull` in `~/.cursor/plugins/local/nopowers` and reload the window |
-| Kiro | `git pull`, then re-run `node kiro/install.js` |
+| Kiro | `git -C ~/nopowers pull`, then re-run `node ~/nopowers/kiro/install.js` |
 
 ## Adding a workflow or category
 
