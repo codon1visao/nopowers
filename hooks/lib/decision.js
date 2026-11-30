@@ -17,4 +17,11 @@ function mostSevere(decisions) {
 
 const EMPTY_OVERRIDES = Object.freeze({ disable: new Set(), ask: new Set(), protect: [] });
 
-module.exports = { allow, ask, block, mostSevere, EMPTY_OVERRIDES };
+// Single place where per-project overrides apply (Task 4), shared by all evaluators:
+// return null to skip a rule, or the decision kind to use ('block' | 'ask').
+// Rules without a `decision` field (file rules) default to 'block'.
+function effectiveDecision(rule, _overrides) {
+  return rule.decision || 'block';
+}
+
+module.exports = { allow, ask, block, mostSevere, effectiveDecision, EMPTY_OVERRIDES };

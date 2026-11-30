@@ -1,14 +1,8 @@
 'use strict';
 
-const { allow, ask, block, mostSevere } = require('./decision');
+const { allow, ask, block, mostSevere, effectiveDecision } = require('./decision');
 const { splitCommands, tokenize, unwrap } = require('./shell');
 const { BASH_RULES } = require('../rules/bash');
-
-// Single place where per-project overrides will apply (Task 4):
-// return null to skip a rule, or the decision kind to use ('block' | 'ask').
-function effectiveDecision(rule, _overrides) {
-  return rule.decision;
-}
 
 function evaluateBash(command, ctx) {
   try {
