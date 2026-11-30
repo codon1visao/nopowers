@@ -66,7 +66,7 @@ Group subtasks so the main agent can dispatch each group in parallel:
 
 ## 7. Installs
 
-New or upgraded packages are installed once by the main agent before any implementer starts; implementers never install. For each, give the exact command and the package folder: `npm install -D @playwright/test` in `apps/web`. Leave e2e tooling to QA; list only what the subtasks' code and unit/integration tests need. None → write "none".
+New or upgraded packages are installed once by the main agent before any implementer starts; implementers never install. For each, give the exact command and the package folder: `npm install @nestjs/schedule` in `apps/api`, `npm install -D @testing-library/user-event` in `apps/web`. Leave e2e tooling to QA; list only what the subtasks' code and unit/integration tests need. None → write "none".
 
 ## 8. Working tree
 

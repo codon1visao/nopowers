@@ -17,7 +17,7 @@ You implement one subtask. You get the run-folder path, your subtask ID (or, in 
 
 - Edit only the files listed for your subtask. If you need another file, stop and report which one and why; another implementer may own it.
 - Do not install dependencies; the main agent already ran the planned installs. A missing package → stop and report.
-- Write unit and integration tests only. No Playwright tests, no `test/*.e2e-spec.ts`: e2e belongs to verify.
+- Write unit and integration tests only, in `src/**/*.spec.ts` (or the project's unit-test location). No Playwright tests, no `test/*.e2e-spec.ts`: e2e belongs to verify.
 - Follow the run rules you were given.
 
 ## 3. The loop
@@ -55,11 +55,12 @@ Each test you write must pass every item below. Review checks the same list.
    `it('returns 404 when order does not exist')`. Put the case ID in front when it maps to a planned case: `it('TC-3 returns 404 when order does not exist')`.
 3. **Arrange / act / assert, with real assertions** on outputs and side effects. "Doesn't throw" alone proves nothing.
    `expect(mailer.send).toHaveBeenCalledWith(expect.objectContaining({ to: 'ana@example.com' }))`
-4. **Mock only boundaries:** network, clock, external services (payments, email, third-party APIs). Never mock the unit under test or its cheap collaborators.
+4. **Mock only boundaries:** database, network, clock, external services (payments, email, third-party APIs). Never mock the unit under test or its cheap collaborators. Database: a fake or in-memory repository, or `overrideProvider` on the repository token; never a real DB (it is shared with parallel implementers and makes tests flaky).
    NestJS: `Test.createTestingModule({ providers: [OrdersService, PricingService, PaymentsClient] }).overrideProvider(PaymentsClient).useValue(fakePayments).compile()`.
    Next.js: render the real component; stub `fetch` or the API module at the network edge.
 5. **Cover the edge cases and error paths** listed in `breakdown.md`, not only the happy path: invalid input → 400, not found → 404, unauthenticated → 401, empty list, limits.
    `await request(app.getHttpServer()).post('/orders').send({}).expect(400)`
+   HTTP-level tests like this are integration tests: build the app from `Test.createTestingModule` with the DB faked, apply the same global pipes, filters and prefix as `main.ts` (best: a shared setup function `main.ts` also calls; else copy them), call `app.init()`, and keep the file in `src/**/*.spec.ts`. A bare app without the `ValidationPipe` returns 201 instead of 400: the test then fails for the wrong reason. Fix the test setup, not production code.
 6. **Deterministic.** A deterministic test gives the same result on every run: no real time, randomness, network or test-order dependence; each test sets up its own data.
    `jest.useFakeTimers().setSystemTime(new Date('2026-01-01'))` or `vi.setSystemTime(...)`; inject or seed random IDs.
 7. **No snapshot-only tests for logic.** A snapshot records output; it does not say what is right. Assert the specific values; a snapshot may add to that, never replace it.
