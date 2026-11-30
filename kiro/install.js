@@ -1,0 +1,173 @@
+#!/usr/bin/env node
+'use strict';
+
+// Kiro installer: Kiro has no plugin system, so copy nopowers into a project's
+// `.kiro/` (or `~/.kiro/` with --global).
+//
+//   node kiro/install.js [--global] [--project <dir>]
+//
+// Writes (only these nopowers-owned paths; nothing else in .kiro/ is touched):
+//   <target>/skills/<name>/**           every skill
+//   <target>/nopowers/hooks/**          guard + lib + rules (copy)
+//   <target>/nopowers/workflows/**      workflows (copy)
+//   <target>/steering/nopowers.md       `inclusion: always` + bootstrap (replaces a session-start hook)
+//   <target>/hooks/nopowers-guard.json  hooks v3 (IDE 1.x / CLI V3) -> guard.js
+//   <target>/agents/nopowers.json       custom agent: 2.x hooks + toolsSettings AND v3 permissions.rules
+//
+// Kiro hooks do not fire inside subagents, so the agent's deny permissions are the backstop.
+
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { buildBootstrap } = require('../hooks/session-start');
+const { loadOverrides } = require('../hooks/lib/overrides');
+const { BASH_RULES } = require('../hooks/rules/bash');
+
+const REPO_ROOT = path.resolve(__dirname, '..');
+
+// Static deny forms for every `block` bash rule. Keyed by rule id; the guard hook stays the
+// precise evaluator (these are coarser). `regex` is for CLI 2.x toolsSettings.deniedCommands,
+// `globs` for v3/IDE permissions.rules shell `match` (glob semantics unverified, see platforms.md 4.6).
+const ENV_FILE = '(?:^|[\\s/<"\'])\\.env(?!\\.example(?:\\s|$))(?:\\.[^\\s/"\']*)?["\']?(?:\\s|$)';
+const BASH_DENY_PATTERNS = {
+  'bash.rm-root': {
+    regex: '^rm\\s+(?:-\\S+\\s+)+(?:/|/\\*|~/?\\*?|\\$\\{?HOME\\}?/?\\*?)(?:\\s|$)',
+    globs: ['rm -rf /', 'rm -rf /*', 'rm -rf ~', 'rm -rf ~/', 'rm -rf ~/*', 'rm -fr /', 'rm -fr /*', 'rm -fr ~', 'rm -fr ~/*'],
+  },
+  'bash.push-main': {
+    regex: '^git\\s+(?:.*\\s)?push\\s(?:.*[\\s:/+])?(?:main|master)(?:\\s|$)',
+    globs: ['git push * main', 'git push * master', 'git push * HEAD:main', 'git push * HEAD:master'],
+  },
+  'bash.drop-db': {
+    regex: '[Dd][Rr][Oo][Pp]\\s+(?:[Dd][Aa][Tt][Aa][Bb][Aa][Ss][Ee]|[Ss][Cc][Hh][Ee][Mm][Aa])|schema:drop',
+    globs: ['*drop database*', '*DROP DATABASE*', '*drop schema*', '*DROP SCHEMA*', '*schema:drop*'],
+  },
+  'bash.read-env': {
+    regex: '^(?:cat|less|more|head|tail|grep|rg|awk|sed|source|\\.|cp|mv|xxd|od|strings|bat)(?:\\s.*)?' + ENV_FILE,
+    globs: ['cat .env', 'cat .env.*', 'cat */.env', 'source .env', 'source .env.*', '. .env'],
+  },
+};
+
+// File-guard denies (paths relative to the project). Dynamic rules (files.migration, files.protect)
+// depend on git state / project globs, so they are enforced by the guard hook only.
+const FILE_DENY_PATTERNS = {
+  'files.lockfile': { ops: ['write'], paths: ['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lock', 'bun.lockb'] },
+  'files.build-output': { ops: ['write'], paths: ['dist/**', '.next/**', 'build/**', 'coverage/**', 'node_modules/**'] },
+  'files.env': { ops: ['read', 'write'], paths: ['.env', '.env.*'], exclude: ['.env.example'] },
+  'files.guards-config': { ops: ['write'], paths: ['.nopowers/guards.json'] },
+};
+
+function copyDir(src, dest, written) {
+  fs.mkdirSync(dest, { recursive: true });
+  for (const e of fs.readdirSync(src, { withFileTypes: true })) {
+    const s = path.join(src, e.name);
+    const d = path.join(dest, e.name);
+    if (e.isDirectory()) copyDir(s, d, written);
+    else if (e.isFile()) { fs.copyFileSync(s, d); written.push(d); }
+  }
+}
+
+function writeFile(file, content, written) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+  written.push(file);
+}
+
+function buildAgent({ guardCommand, overrides, global }) {
+  const disable = new Set([...overrides.disable, ...overrides.ask]);
+  // Rules in overrides.ask are kept OUT of the static deny lists: a static deny is absolute,
+  // while the guard hook turns ask into a block with an "ask the user to run it" message.
+  const blocks = BASH_RULES.filter((r) => r.decision === 'block' && !disable.has(r.id) && BASH_DENY_PATTERNS[r.id]);
+  const regexes = blocks.map((r) => BASH_DENY_PATTERNS[r.id].regex);
+  const globs = blocks.flatMap((r) => BASH_DENY_PATTERNS[r.id].globs);
+
+  const files = Object.entries(FILE_DENY_PATTERNS).filter(([id]) => !disable.has(id));
+  const pathsFor = (op) => [...new Set(files.filter(([, f]) => f.ops.includes(op)).flatMap(([, f]) => f.paths))];
+  const excludeFor = (op) => [...new Set(files.filter(([, f]) => f.ops.includes(op)).flatMap(([, f]) => f.exclude || []))];
+
+  const hookEntry = (matcher) => ({ command: guardCommand, matcher });
+  const toolsSettings = {};
+  const permRules = [];
+  if (regexes.length) {
+    for (const k of ['execute_bash', 'shell']) toolsSettings[k] = { deniedCommands: regexes };
+    permRules.push({ capability: 'shell', match: globs, effect: 'deny' });
+  }
+  for (const [op, cap, aliases] of [['write', 'fs_write', ['fs_write', 'write']], ['read', 'fs_read', ['fs_read', 'read']]]) {
+    const paths = pathsFor(op);
+    if (!paths.length) continue;
+    for (const k of aliases) toolsSettings[k] = { deniedPaths: paths };
+    const rule = { capability: cap, match: paths, effect: 'deny' };
+    const ex = excludeFor(op);
+    if (ex.length) rule.exclude = ex;
+    permRules.push(rule);
+  }
+
+  return {
+    name: 'nopowers',
+    description: 'nopowers guards: denies destructive commands and protected files (backstop for subagents, where hooks do not fire).',
+    tools: ['*'],
+    includeMcpJson: true,
+    resources: [`skill://${global ? '~/.kiro' : '.kiro'}/skills/*/SKILL.md`],
+    hooks: { preToolUse: ['execute_bash', 'fs_write', 'fs_read'].map(hookEntry) },
+    toolsSettings,
+    permissions: { rules: permRules },
+  };
+}
+
+function install({ target, projectDir, global: isGlobal = false }) {
+  const written = [];
+  const tgt = path.resolve(target);
+  const nopowersDir = path.join(tgt, 'nopowers');
+
+  // skills (nopowers-owned folders only)
+  const skillsSrc = path.join(REPO_ROOT, 'skills');
+  for (const e of fs.readdirSync(skillsSrc, { withFileTypes: true })) {
+    if (e.isDirectory()) copyDir(path.join(skillsSrc, e.name), path.join(tgt, 'skills', e.name), written);
+  }
+
+  // hooks + workflows copies: replace wholesale so removed files do not linger
+  for (const sub of ['hooks', 'workflows']) {
+    fs.rmSync(path.join(nopowersDir, sub), { recursive: true, force: true });
+    copyDir(path.join(REPO_ROOT, sub), path.join(nopowersDir, sub), written);
+  }
+
+  // steering: always-included bootstrap (content read from the source repo; workflows from target)
+  const bootstrap = buildBootstrap('kiro', REPO_ROOT, { workflowsDir: path.join(nopowersDir, 'workflows') });
+  const template = fs.readFileSync(path.join(__dirname, 'steering', 'nopowers.md'), 'utf8');
+  writeFile(path.join(tgt, 'steering', 'nopowers.md'), template.replace('{{BOOTSTRAP}}', () => bootstrap), written);
+
+  // hooks v3
+  const guardCommand = `node "${path.join(nopowersDir, 'hooks', 'guard.js')}" --platform kiro`;
+  const hookFile = {
+    version: 'v1',
+    hooks: ['shell', 'write', 'read'].map((matcher) => ({
+      name: `nopowers guard ${matcher}`,
+      trigger: 'PreToolUse',
+      matcher,
+      enabled: true,
+      action: { type: 'command', command: guardCommand, timeout: 10 },
+      timeout: 10,
+    })),
+  };
+  writeFile(path.join(tgt, 'hooks', 'nopowers-guard.json'), JSON.stringify(hookFile, null, 2) + '\n', written);
+
+  // agent
+  const { overrides } = loadOverrides(projectDir || process.cwd());
+  const agent = buildAgent({ guardCommand, overrides, global: isGlobal });
+  writeFile(path.join(tgt, 'agents', 'nopowers.json'), JSON.stringify(agent, null, 2) + '\n', written);
+
+  return { written };
+}
+
+function main(argv) {
+  const isGlobal = argv.includes('--global');
+  const pi = argv.indexOf('--project');
+  const projectDir = path.resolve(pi >= 0 && argv[pi + 1] ? argv[pi + 1] : process.cwd());
+  const target = isGlobal ? path.join(os.homedir(), '.kiro') : path.join(projectDir, '.kiro');
+  const { written } = install({ target, projectDir, global: isGlobal });
+  process.stdout.write(`nopowers: installed ${written.length} files into ${target}\n`);
+}
+
+if (require.main === module) main(process.argv.slice(2));
+
+module.exports = { install, BASH_DENY_PATTERNS, FILE_DENY_PATTERNS };
