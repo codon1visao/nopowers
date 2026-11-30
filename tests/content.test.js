@@ -20,6 +20,14 @@ const TOOL_NAMES = [/\bBash\b/, /Task\(/, /Agent tool/, /\bapply_patch\b/, /\bfs
 // Strings each skill's SKILL.md must contain. Tasks 8-10 add their skills here.
 const REQUIRED = {
   'using-nopowers': ['Workflows folder', 'checkpoint', 'references/', 'answer directly'],
+  breakdown: [
+    'feature', 'bugfix', 'version-bump', 'dependency upgrade', 'depends_on', 'surface', 'parallel',
+    'breakdown.md', 'checkpoint', 'reproduces the bug', 'dirty',
+  ],
+  tdd: [
+    'fails for the right reason', 'public interface', 'boundaries', 'Test.createTestingModule', 'deterministic',
+    'snapshot', 'edge cases', 'targeted', 'never the full suite',
+  ],
 };
 
 const REFERENCE_REQUIRED = ['subagent', 'parallel', 'ask the user', 'do the step yourself'];
