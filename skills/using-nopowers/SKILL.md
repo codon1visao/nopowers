@@ -20,6 +20,20 @@ If those lines are missing, use the `workflows/` folder next to the `skills/` fo
 
 When unsure: if the task ends with changed files in the repo, it is a coding task.
 
+## Commands
+
+A message that starts with `/task`, `/fix-issue` or `/bump-version` (or the same word without the slash, on platforms without command files) is a coding task. Run `task-flow` with the category preset:
+
+- `/task <task ID> <description>` → `feature`
+- `/fix-issue <task ID> <description>` → `bugfix`
+- `/bump-version [patch|minor|major|<x.y.z>]` → `version-bump`
+
+Task ID (`/task`, `/fix-issue`): the first argument, if it contains a digit (`ABC-12`, `#123`, `4521`). Keep only letters, digits and `-` (`#123` → `123`). No digit → no ID: the whole text is the description and the run goes on without one.
+
+`/bump-version` takes a bump level or an exact version, never a task ID. No argument → breakdown proposes a version.
+
+The `task` step records all of this in `task.md`.
+
 ## Pick the workflow
 
 1. List the `*.md` files in the Workflows folder.

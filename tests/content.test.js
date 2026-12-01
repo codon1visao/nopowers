@@ -19,11 +19,15 @@ const TOOL_NAMES = [/\bBash\b/, /Task\(/, /Agent tool/, /\bapply_patch\b/, /\bfs
 
 // Strings each skill's SKILL.md must contain. Tasks 8-10 add their skills here.
 const REQUIRED = {
-  'using-nopowers': ['Workflows folder', 'checkpoint', 'references/', 'answer directly'],
+  'using-nopowers': [
+    'Workflows folder', 'checkpoint', 'references/', 'answer directly',
+    '## Commands', '/task', '/fix-issue', '/bump-version', 'without the slash', 'starts with', 'contains a digit', '#123', 'no ID',
+  ],
   breakdown: [
     'feature', 'bugfix', 'version-bump', 'dependency upgrade', 'depends_on', 'surface', 'parallel',
     'breakdown.md', 'checkpoint', 'reproduces the bug', 'dirty',
     'no unit-test runner',
+    'Preset category', '## Questions',
   ],
   tdd: [
     'fails for the right reason', 'public interface', 'boundaries', 'Test.createTestingModule', 'deterministic',
@@ -57,6 +61,7 @@ const TASK_FLOW_REQUIRED = [
   'evidence/', 'dirty', 'one commit per subtask', 'fix round', 'blocking', 'files QA wrote', 'Planned installs',
   'qa-none-<N>.md', 'as `qa-verify` describes',
   'Never commit a red subtask',
+  'Task ID', 'nopowers/<id>-<slug>', '<YYYY-MM-DD>-<id>-<slug>', '`<id>: `', 'Preset category',
 ];
 // Spec §6.2, compared with `#` comments and trailing spaces stripped.
 const TASK_FLOW_FRONTMATTER = [

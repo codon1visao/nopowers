@@ -28,7 +28,7 @@ task → breakdown ──⏸ after-breakdown──▶ implement → verify → r
 
 **Dispatching.** Give every subagent: the path of its skill's `SKILL.md`, the run-folder path, its scope (subtask ID, surface or round), and the run rules: never push, never read `.env*` files, do not commit (the main agent commits). Subagents write their outputs to the run folder and report back briefly. If you cannot dispatch subagents, do each job yourself, one at a time.
 
-**Categories.** Breakdown picks one; it applies to every later step.
+**Categories.** Breakdown picks one; it applies to every later step. A command (`/task`, `/fix-issue`, `/bump-version`) presets it as `Preset category` in `task.md`, and breakdown keeps it.
 - `feature` (default when unsure; also dependency upgrades): nothing skipped.
 - `bugfix` skips `plan`: no plan document; breakdown still lists the fix as one subtask (or a few), with a failing test that reproduces the bug.
 - `version-bump` (the project's own release version + changelog only) skips `tdd` and `e2e`, and verify is `build-tests-changelog`.
@@ -38,13 +38,14 @@ task → breakdown ──⏸ after-breakdown──▶ implement → verify → r
 No skill; the main agent does this step.
 
 1. Restate the task in one or two sentences. Ask a question only if breakdown cannot proceed without the answer.
-2. Pick a short kebab-case `<slug>` and create the run folder.
-3. Record in `task.md`: the task as restated (plus any answers), the base commit (`git rev-parse HEAD`), the branch name, and the output of `git status --porcelain`.
-4. Create the branch `nopowers/<slug>` from the current HEAD.
+2. Pick a short kebab-case `<slug>` and create the run folder. With a task ID it is `docs/nopowers/<YYYY-MM-DD>-<id>-<slug>/`.
+3. Record in `task.md`: the task as restated (plus any answers), the `Task ID`, `Preset category` and `Version` (bump level or exact version) when a command gave them, the base commit (`git rev-parse HEAD`), the branch name, and the output of `git status --porcelain`.
+4. Create the branch `nopowers/<slug>` (`nopowers/<id>-<slug>` with a task ID) from the current HEAD.
 5. If `.gitignore` lacks `docs/nopowers/*/evidence/`, add it.
 
 **Git rules for the run:**
-- Work on `nopowers/<slug>`; never push. The user pushes.
+- Work on the run branch; never push. The user pushes.
+- With a task ID, every run commit message starts with `<id>: ` (`ABC-12: add login form`).
 - Only the main agent commits, serially, after each parallel group finishes (avoids index-lock collisions): one commit per subtask once its tests are green, and one commit per fix round.
 - Planned installs: commit the dependency manifest and lockfile changes on their own, before the first subtask commit.
 - When verify passes, commit the files QA wrote (e2e tests, test config, dependency manifests) in one commit; they stay as regression tests.
@@ -93,6 +94,6 @@ Skill: `code-review`. One fresh subagent per round. Reads the diff against the b
 - Limit: `review.max_rounds` (max_rounds: 3) counts verify and review failures alike. If round 3 fails, stop: show the open failures or findings, ask the user how to proceed and wait.
 - Nits are listed in the report, never fixed automatically.
 
-**Final report.** On pass, write `report.md`: category, what changed (commits), the test-case table built from the final round's `qa-*-<N>.md` as `qa-verify` describes (frontend rows per viewport, BLOCKED cases first, every planned case listed), evidence links, review verdict and rounds used, nits. A run with BLOCKED cases is "partially verified". Commit the run folder.
+**Final report.** On pass, write `report.md`: task ID (if any), category, what changed (commits), the test-case table built from the final round's `qa-*-<N>.md` as `qa-verify` describes (frontend rows per viewport, BLOCKED cases first, every planned case listed), evidence links, review verdict and rounds used, nits. A run with BLOCKED cases is "partially verified". Commit the run folder.
 
-**⏸ Checkpoint end.** Print the summary and the test-case table in chat (copy-ready markdown), link `report.md`, ask the user and wait.
+**⏸ Checkpoint end.** Print the summary (with the task ID, if any) and the test-case table in chat (copy-ready markdown), link `report.md`, ask the user and wait.

@@ -11,7 +11,7 @@ The main agent shows `breakdown.md` to the user at the after-breakdown checkpoin
 
 ## 1. Read
 
-- `task.md`: the task, base commit, branch, and `git status --porcelain` output.
+- `task.md`: the task, base commit, branch, `git status --porcelain` output, and any `Task ID`, `Preset category` and `Version`.
 - The project's `CLAUDE.md` / `AGENTS.md`, `package.json` (scripts, workspaces, test runner: Jest or Vitest), and the code the task touches. Find the existing tests next to that code and how they are named (`*.spec.ts`, `*.test.tsx`).
 
 ## 2. Categorize
@@ -24,13 +24,15 @@ Pick exactly one:
 
 Can't tell → `feature`.
 
+`task.md` has a `Preset category` (a command set it) → use it. If the task clearly doesn't fit (a `/task` that is really a bug), keep it and write the mismatch, with the category you would pick, under `## Questions`. Never switch on your own.
+
 ## 3. Plan by category
 
 **feature.** Decide the approach in a few bullets (`## Plan`), then split it into subtasks (step 4).
 
 **bugfix.** Locate the root cause before planning: read the code path, run the existing targeted test or a read-only command that shows the bug if you can. Write the root cause in `## Root cause` with `file:line`. Plan the fix as one subtask (or a few). Its first test case reproduces the bug: it fails on the current code with the reported symptom and passes after the fix. No `## Plan` section.
 
-**version-bump.** One subtask, surface `none`, no test cases. List the files: the version field (`package.json`, plus each workspace package that is released with it) and the changelog. The lockfile's own version changes only through the package manager (`npm version <new> --no-git-tag-version`), never by hand. Take the new version from `task.md`; if it is missing, propose one from the changelog and semver and put it under `## Questions`. Changelog entry: from `git log <last tag>..HEAD`. Put the build and test commands under `## Commands`.
+**version-bump.** One subtask, surface `none`, no test cases. List the files: the version field (`package.json`, plus each workspace package that is released with it) and the changelog. The lockfile's own version changes only through the package manager (`npm version <new> --no-git-tag-version`), never by hand. Take the new version from `Version` in `task.md`: a level (`patch`, `minor`, `major`) is applied to the current version; an exact version is used as is. If it is missing, propose one from the changelog and semver and put it under `## Questions`. Changelog entry: from `git log <last tag>..HEAD`. Put the build and test commands under `## Commands`.
 
 ## 4. Subtasks
 
