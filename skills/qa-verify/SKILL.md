@@ -39,10 +39,10 @@ A case the environment cannot run (no DB, no seed user, app not startable, brows
 
 1. Write one test per case, named with the case ID first: `TC-4 signup with an invalid email shows an error`. Its assertions check the Expected column.
 2. Run your test files with the command your surface skill gives, with retries off. Save the runner output to `evidence/`.
-3. A test that breaks on its own bug (bad selector, import error, wrong setup) is your bug: fix the test and run again. The status must describe the app, not your test code.
+3. A test that breaks on its own bug (bad selector, import error, wrong setup) is your bug: fix the test and run again. The status must describe the app, not your test code. Frontend: run all of the round's spec files again in one command (traces are cleared per run).
 4. Pick the status:
    - **PASS**: the run shows the Expected result, and the evidence files exist.
-   - **FAIL**: the app's result differs from Expected. Actual says what happened (status and body, text shown, error message).
+   - **FAIL**: the app's result differs from Expected, or a check from the surface skill fails (frontend: page or console errors, overflow, visible breakage). Actual says what happened (status and body, text shown, error message).
    - **BLOCKED**: the environment stops the case. Actual says why.
    A case that passes on one run and fails on another is FAIL, Actual `flaky: <what differed>`.
 5. Before writing the table, check that every evidence file you link exists and was written by this run.
@@ -108,13 +108,13 @@ Reply briefly: surface, round, PASS / FAIL / BLOCKED counts, each failed or bloc
 - An `h3.` line with the task ID (if any), the summary and "verified" or "partially verified".
 - A counts line, then the table `||ID||Case||Expected||Actual||Viewport||Status||Evidence||`, rows in report order.
 - The Evidence cell is `!TC-4-mobile.png|thumbnail! [^TC-4-mobile.json]`. Backend rows: `[^TC-3.json]`. Never link traces here.
-- Rows with no PNG or JSON (BLOCKED, `suite`, `build`, `version`, unit-only): Evidence is the test name or the reason as escaped text, plus the output file where it applies: `[^full-suite-<N>.txt]`, `[^build-<N>.txt]`, or for BLOCKED `[^playwright-<N>.txt]` (if it is in the zip). Rule: never leave a cell empty, use `-` at least.
+- Rows with no PNG or JSON (BLOCKED, `suite`, `build`, `version`, unit-only): Evidence is the test name or the reason as escaped text, plus the output file where it applies: `[^full-suite-<N>.txt]`, `[^build-<N>.txt]`, or for BLOCKED the output file the report row links, by its basename (frontend `playwright-<N>.txt`, backend `jest-e2e-<N>.txt`, or whatever file shows the blocker). Rule: never leave a cell empty, use `-` at least.
 - In cell text, escape `|`, `!`, `[`, `]`, `{`, `}`, `*`, `_` with `\`.
 
 Copy `report.md` into `evidence/`, then zip flat from inside `evidence/` into `<id or slug>-evidence.zip`: the cleaned task ID (only `[A-Za-z0-9-]`) when there is one, else the run slug. Put in it:
 
-- the files the final round's rows link
+- the PNG, JSON and output files the rows link (final round)
 - the final round's runner output, full-suite and build output
 - `report.md` and `jira-comment.txt`
 
-Command: `zip <name> <files>` (Windows: `tar -a -cf <name> <files>`). Check the file list before zipping. These are never in the zip: `traces/`, `e2e/.auth/`, any session file. Trace links in the zipped `report.md` point at files kept locally only.
+Command: `zip <name> <files>` (Windows: `tar -a -cf <name> <files>`). Delete any old zip of the same name first (`zip` updates an existing archive). Check the file list before zipping, and scan every text file in it (JSON, runner, suite and build output, `report.md`, `jira-comment.txt`) for tokens, cookies, passwords and keys; found one → leave that file out and say so at the end checkpoint. These are never in the zip: `traces/`, `e2e/.auth/`, any session file. Trace links in the zipped `report.md` point at files kept locally only.

@@ -27,20 +27,22 @@ const REQUIRED = {
     'feature', 'bugfix', 'version-bump', 'dependency upgrade', 'depends_on', 'surface', 'parallel',
     'breakdown.md', 'checkpoint', 'reproduces the bug', 'dirty',
     'no unit-test runner',
-    'Preset category', '## Questions', 'or the version the task names',
+    'Preset category', '## Questions', 'or the version the task names', 'fetched on the server',
     'loading', 'empty state', 'mobile-specific',
   ],
   tdd: [
     'fails for the right reason', 'public interface', 'boundaries', 'Test.createTestingModule', 'deterministic',
     'snapshot', 'edge cases', 'targeted', 'never the full suite',
-    'run (never edit) the failing QA test',
-    'Server Components', 'user-event', 'next/navigation', 'FormData', 'error-context.md',
+    'run (never edit) the failing QA test', 'no red test',
+    'Server Components', 'user-event', 'next/navigation', 'next/cache', 'FormData', 'error-context.md',
   ],
   'qa-verify': [
     '| ID | Case | Steps | Expected | Actual | Viewport | User agent | Status | Evidence |',
     'BLOCKED', 'partially verified', 'never', 'report.md', 'parallel', 'full test suite', 'version-bump', 'qa-none-<N>.md',
     'Evidence bundle', 'jira-comment.txt', '-evidence.zip', '<id or slug>', '|thumbnail!', '[^', '||ID||',
-    'never in the zip', 'traces/', 'e2e/.auth/', 'final round', 'escape', 'never leave a cell empty',
+    'never in the zip', 'traces/', 'e2e/.auth/', "final round's runner", '`{`, `}`, `*`, `_`', 'never leave a cell empty',
+    'scan every text file', 'by its basename', 'Delete any old', 'PNG, JSON and output files the rows link',
+    'page or console errors', 'all of the round',
   ],
   'frontend-testing': [
     '390', '844', '1440', '900', 'iPhone 14', 'Desktop Chrome', 'page.viewportSize()', 'navigator.userAgent',
@@ -49,7 +51,7 @@ const REQUIRED = {
     'pageerror', 'pageErrors', 'consoleErrors', 'failedRequests', 'Failed to load resource', 'only when its Expected',
     'horizontalOverflow', 'scrollWidth', 'open every screenshot',
     'storageState', 'e2e/.auth/user.json', 'auth.setup.ts', "dependencies: ['setup']",
-    "trace: 'retain-on-failure'", 'evidence/traces/', 'error-context.md', 'query string',
+    "trace: 'retain-on-failure'", 'evidence/traces/', 'error-context.md', 'query string', 'expected-error', 'allowedErrors', 'page.route', '[?#]', "broken ? 'failed' : info.status", 'this one command',
   ],
   'backend-testing': [
     'supertest', 'test/', '.e2e-spec.ts', 'Test.createTestingModule', 'redact', 'authorization', 'cookie', 'evidence/',
@@ -58,7 +60,7 @@ const REQUIRED = {
   'code-review': [
     'blocking', 'nit', 'review-', 'base commit', 'breakdown.md', 'CLAUDE.md', 'AGENTS.md', 'security', 'test quality',
     'pass', 'fail',
-    'hydration', 'useEffect', 'stable `key`', 'keyboard', '`alt`',
+    'hydration', 'a client component that is also rendered on the server', 'useEffect', 'stable `key`', 'keyboard', '`alt`',
   ],
 };
 

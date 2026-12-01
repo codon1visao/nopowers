@@ -58,7 +58,7 @@ Each test you write must pass every item below. Review checks the same list.
 4. **Mock only boundaries:** database, network, clock, external services (payments, email, third-party APIs). Never mock the unit under test or its cheap collaborators. Database: a fake or in-memory repository, or `overrideProvider` on the repository token; never a real DB (it is shared with parallel implementers and makes tests flaky).
    NestJS: `Test.createTestingModule({ providers: [OrdersService, PricingService, PaymentsClient] }).overrideProvider(PaymentsClient).useValue(fakePayments).compile()`.
    Next.js: render the real component; stub `fetch` or the API module at the network edge.
-   Async Server Components are not rendered in unit tests: test the logic they call and leave the page to e2e. Client components: render, drive with `@testing-library/user-event`, query by role or label. `next/navigation` (`useRouter`, `usePathname`, `useSearchParams`) is a boundary: mock it. Server actions: call them directly with a `FormData`.
+   Async Server Components are not rendered in unit tests: test the logic they call and leave the page to e2e. Client components: render, drive with `@testing-library/user-event`, query by role or label. `next/navigation` (`useRouter`, `usePathname`, `useSearchParams`), `next/cache` (`revalidatePath`) and `next/headers` (`cookies()`, `headers()`) are boundaries: mock them; they throw outside a request. Server actions: call them directly with a `FormData`.
 5. **Cover the edge cases and error paths** listed in `breakdown.md`, not only the happy path: invalid input → 400, not found → 404, unauthenticated → 401, empty list, limits.
    `await request(app.getHttpServer()).post('/orders').send({}).expect(400)`
    HTTP-level tests like this are integration tests: build the app from `Test.createTestingModule` with the DB faked, apply the same global pipes, filters and prefix as `main.ts` (best: a shared setup function `main.ts` also calls; else copy them), call `app.init()`, and keep the file in `src/**/*.spec.ts`. A bare app without the `ValidationPipe` returns 201 instead of 400: the test then fails for the wrong reason. Fix the test setup, not production code.
@@ -75,6 +75,7 @@ You get failing case IDs (from `qa-<surface>-<N>.md`) or blocking findings (from
 - A failing frontend case: first read its evidence: the screenshot, the JSON (`pageErrors`, `consoleErrors`, `failedRequests`) and the `error-context.md` beside its trace under `evidence/traces/`.
 - Reproduce first: a test that fails because of the reported problem, then fix (same loop).
 - No unit-level reproduction possible (the failure only shows end to end)? Then run (never edit) the failing QA test, filtered to the case, as your RED before the fix and GREEN after: `npx playwright test e2e/cart.spec.ts -g "TC-4" --retries=0`, or the project's e2e script filtered to that case (`npx jest --config test/jest-e2e.json -t "TC-4"`). Say so in the report.
+- A FAIL from a screenshot or `failedRequests` alone (the QA test passed) has no red test: fix from the evidence and say so in the report; QA's next round verifies it.
 - Never weaken, skip or delete a test, and never change a planned case's expected result to get green. If a planned case looks wrong, report it instead.
 - Stay in the files the fix names; ask through your report for more.
 

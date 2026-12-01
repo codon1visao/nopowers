@@ -58,7 +58,7 @@ Every feature and bugfix subtask has at least one. Each case is a behavior someo
 
 Cover the happy path, then the edge cases and error paths that matter: empty input, invalid input (400), not found (404), unauthenticated / forbidden (401/403), limits and boundaries, duplicate submits. Implementers write a test for each listed case; anything you leave out goes untested.
 
-A frontend subtask also plans cases for the states its UI shows: loading (when the user can see it), empty state, and error (the API fails or returns an error). Add one mobile-specific case where the mobile and desktop layouts differ (the menu collapses, a table becomes cards).
+A frontend subtask also plans cases for the states its UI shows: loading (when the user can see it), empty state, and error (the API fails or returns an error). A loading or error state the e2e run cannot produce (data fetched on the server) is planned as a surface `none` component test with `fetch` stubbed. Add one mobile-specific case where the mobile and desktop layouts differ (the menu collapses, a table becomes cards).
 
 ## 6. Parallel groups
 
