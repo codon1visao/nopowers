@@ -102,3 +102,18 @@ Reply briefly: surface, round, PASS / FAIL / BLOCKED counts, each failed or bloc
 - Every `TC-<n>` in `breakdown.md` appears (frontend cases twice). A case with no row was not verified: say so; never drop it.
 - Any BLOCKED row → the run is "partially verified", stated in the summary's first line. Only a run where every row is PASS with evidence is "verified".
 - Print the same table in chat at the end checkpoint.
+
+**Evidence bundle.** After `report.md`, write `evidence/jira-comment.txt` in Jira wiki markup:
+
+- An `h3.` line with the task ID (if any), the summary and "verified" or "partially verified".
+- A counts line, then the table `||ID||Case||Expected||Actual||Viewport||Status||Evidence||`, rows in report order.
+- The Evidence cell is `!TC-4-mobile.png|thumbnail! [^TC-4-mobile.json]`. Backend rows: `[^TC-3.json]`. Never link traces here.
+- In cell text, escape `|`, `!`, `[`, `]`, `{`, `}`, `*`, `_` with `\`.
+
+Copy `report.md` into `evidence/`, then zip flat from inside `evidence/` into `<id or slug>-evidence.zip`: the cleaned task ID (only `[A-Za-z0-9-]`) when there is one, else the run slug. Put in it:
+
+- the files the final round's rows link
+- the final round's runner output, full-suite and build output
+- `report.md` and `jira-comment.txt`
+
+Command: `zip <name> <files>` (Windows: `tar -a -cf <name> <files>`). Check the file list before zipping. Keep these never in the zip: `traces/`, `e2e/.auth/`, any session file. Trace links in the zipped `report.md` point at files kept locally only.

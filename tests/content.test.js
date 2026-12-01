@@ -37,6 +37,8 @@ const REQUIRED = {
   'qa-verify': [
     '| ID | Case | Steps | Expected | Actual | Viewport | User agent | Status | Evidence |',
     'BLOCKED', 'partially verified', 'never', 'report.md', 'parallel', 'full test suite', 'version-bump', 'qa-none-<N>.md',
+    'Evidence bundle', 'jira-comment.txt', '-evidence.zip', '<id or slug>', '|thumbnail!', '[^', '||ID||',
+    'never in the zip', 'traces/', 'e2e/.auth/', 'final round', 'escape',
   ],
   'frontend-testing': [
     '390', '844', '1440', '900', 'iPhone 14', 'Desktop Chrome', 'page.viewportSize()', 'navigator.userAgent',
@@ -63,7 +65,7 @@ const TASK_FLOW_SKILLS = ['breakdown', 'tdd', 'qa-verify', 'frontend-testing', '
 const TASK_FLOW_REQUIRED = [
   'nopowers/<slug>', 'docs/nopowers/', 'BLOCKED', 'max_rounds: 3', 'base commit', 'never push', '.gitignore',
   'evidence/', 'dirty', 'one commit per subtask', 'fix round', 'blocking', 'files QA wrote', 'Planned installs',
-  'qa-none-<N>.md', 'as `qa-verify` describes',
+  'qa-none-<N>.md', 'as `qa-verify` describes', 'evidence bundle', '-evidence.zip',
   'Never commit a red subtask',
   'Task ID', 'whenever the task states one', 'task ID (if any) and the branch name', 'as typed', 'without the ID', 'nopowers/<id>-<slug>', '<YYYY-MM-DD>-<id>-<slug>', '`<id>: `', 'Preset category',
 ];
@@ -193,7 +195,7 @@ test('task-flow body: one ## section per step, skills named, required strings', 
 test('README has per-platform install sections, guards table and config format', () => {
   const { ALL_RULE_IDS } = require('../hooks/lib/overrides');
   const readme = read(path.join(ROOT, 'README.md'));
-  for (const s of ['## Claude Code', '## Codex', '## Cursor', '## Kiro', '<repo-url>', '.nopowers/guards.json', "What's enforced here", '### Commands', '/task', '/fix-issue', '/bump-version', '/nopowers:task']) {
+  for (const s of ['## Claude Code', '## Codex', '## Cursor', '## Kiro', '<repo-url>', '.nopowers/guards.json', "What's enforced here", '### Commands', '/task', '/fix-issue', '/bump-version', '/nopowers:task', '### Evidence for Jira', 'jira-comment.txt', 'not tried in a live Jira']) {
     assert.ok(readme.includes(s), `README missing "${s}"`);
   }
   for (const id of ALL_RULE_IDS) assert.ok(readme.includes('`' + id + '`'), `README missing rule id ${id}`);

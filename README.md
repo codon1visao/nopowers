@@ -123,11 +123,20 @@ Just describe a task. nopowers picks a category and runs the workflow in `workfl
 It stops at only two checkpoints:
 
 1. **After breakdown**: category, subtasks, parallel groups, test cases, dependency installs. You approve or adjust.
-2. **At the end**: `report.md` with what changed, the test-case table, evidence links, review result, nits.
+2. **At the end**: `report.md` with what changed, the test-case table, evidence links, review result, nits, plus a Jira-ready evidence zip.
 
 Everything else runs unattended. Work happens on branch `nopowers/<slug>` (`nopowers/<id>-<slug>` when you give a task ID, see Commands below), one commit per subtask and per fix round; nothing is pushed. Verify and review failures loop through fixes for at most 3 rounds in total (both count toward the limit), then it stops and asks you. Questions and code reading are answered directly, with no workflow.
 
 Run output lives in `docs/nopowers/<YYYY-MM-DD>-<slug>/` (`<YYYY-MM-DD>-<id>-<slug>` with a task ID) in your project: `task.md`, `breakdown.md`, `qa-*.md`, `review-<N>.md`, `report.md`, and `evidence/` (screenshots, JSON; gitignored). Frontend cases run on mobile (390x844) and desktop (1440x900). Cases that cannot run (no environment) are reported BLOCKED, never faked.
+
+### Evidence for Jira
+
+The end of a run also writes `evidence/<id or slug>-evidence.zip` and `evidence/jira-comment.txt` (gitignored, never committed).
+
+- The zip is flat: the screenshots and JSON the final round's rows link, runner, full-suite and build output, `report.md`, `jira-comment.txt`.
+- Attach the zip's files to the ticket, then paste `jira-comment.txt` as a comment. Thumbnails render once the files are attached.
+- Never in it: Playwright traces and the signed-in session (`e2e/.auth/`). Traces can hold tokens and cookies; trace links in the zipped `report.md` point at local files only.
+- The comment is Jira wiki markup, not tried in a live Jira. Jira Cloud's editor may need the markup inserted through its wiki-markup option.
 
 ### Commands
 

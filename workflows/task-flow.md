@@ -94,6 +94,6 @@ Skill: `code-review`. One fresh subagent per round. Reads the diff against the b
 - Limit: `review.max_rounds` (max_rounds: 3) counts verify and review failures alike. If round 3 fails, stop: show the open failures or findings, ask the user how to proceed and wait.
 - Nits are listed in the report, never fixed automatically.
 
-**Final report.** On pass, write `report.md`: task ID (if any), category, what changed (commits), the test-case table built from the final round's `qa-*-<N>.md` as `qa-verify` describes (frontend rows per viewport, BLOCKED cases first, every planned case listed), evidence links, review verdict and rounds used, nits. A run with BLOCKED cases is "partially verified". Commit the run folder.
+**Final report.** On pass, write `report.md`: task ID (if any), category, what changed (commits), the test-case table built from the final round's `qa-*-<N>.md` as `qa-verify` describes (frontend rows per viewport, BLOCKED cases first, every planned case listed), evidence links, review verdict and rounds used, nits. A run with BLOCKED cases is "partially verified". Then build the evidence bundle as `qa-verify` describes (gitignored, never committed). Commit the run folder.
 
-**⏸ Checkpoint end.** Print the summary (with the task ID, if any) and the test-case table in chat (copy-ready markdown), link `report.md`, ask the user and wait.
+**⏸ Checkpoint end.** Print the summary (with the task ID, if any) and the test-case table in chat (copy-ready markdown), link `report.md`, name the `-evidence.zip` path and say to attach its files to the Jira ticket and paste `jira-comment.txt`. Ask the user and wait.
