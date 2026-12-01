@@ -28,11 +28,13 @@ const REQUIRED = {
     'breakdown.md', 'checkpoint', 'reproduces the bug', 'dirty',
     'no unit-test runner',
     'Preset category', '## Questions', 'or the version the task names',
+    'loading', 'empty state', 'mobile-specific',
   ],
   tdd: [
     'fails for the right reason', 'public interface', 'boundaries', 'Test.createTestingModule', 'deterministic',
     'snapshot', 'edge cases', 'targeted', 'never the full suite',
     'run (never edit) the failing QA test',
+    'Server Components', 'user-event', 'next/navigation', 'FormData', 'error-context.md',
   ],
   'qa-verify': [
     '| ID | Case | Steps | Expected | Actual | Viewport | User agent | Status | Evidence |',
@@ -56,6 +58,7 @@ const REQUIRED = {
   'code-review': [
     'blocking', 'nit', 'review-', 'base commit', 'breakdown.md', 'CLAUDE.md', 'AGENTS.md', 'security', 'test quality',
     'pass', 'fail',
+    'hydration', 'useEffect', 'stable `key`', 'keyboard', '`alt`',
   ],
 };
 
