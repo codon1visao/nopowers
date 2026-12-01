@@ -72,7 +72,7 @@ Skill: `tdd`. One subagent per subtask. Reads `breakdown.md` (and in a fix round
    Not green (`red` or `stopped`) → if it needs a file another subtask owns or a package, fix that (reassign the file, or install the package and commit it) and re-dispatch that subtask once; otherwise stop and ask the user, showing the report. Never commit a red subtask.
 5. `tdd` skipped (version-bump): edit the version and changelog files directly (no subagent needed), run the build, commit once.
 
-**Fix round:** the failing cases or blocking findings become fix subtasks, dispatched the same way. Commit once for the whole fix round.
+**Fix round:** the failing cases or blocking findings become fix subtasks, dispatched the same way. When a failure only shows end to end, a fix implementer may run (never edit) the failing QA test, filtered to that case, as its red and green (`tdd` section 6). Commit once for the whole fix round.
 
 ## verify
 
