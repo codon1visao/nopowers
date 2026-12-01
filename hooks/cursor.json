@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      { "command": "sh -c 'node \"$CURSOR_PLUGIN_ROOT/hooks/session-start.js\" --platform cursor'" }
+    ],
+    "beforeShellExecution": [
+      { "command": "sh -c 'node \"$CURSOR_PLUGIN_ROOT/hooks/guard.js\" --platform cursor'" }
+    ],
+    "preToolUse": [
+      { "command": "sh -c 'node \"$CURSOR_PLUGIN_ROOT/hooks/guard.js\" --platform cursor'", "matcher": "Write|Delete" }
+    ],
+    "beforeReadFile": [
+      { "command": "sh -c 'node \"$CURSOR_PLUGIN_ROOT/hooks/guard.js\" --platform cursor'" }
+    ]
+  }
+}

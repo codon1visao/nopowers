@@ -230,20 +230,20 @@ Frontend cases get one row per project (mobile and desktop). Backend rows leave 
 
 ### 8.1 Capability matrix
 
-Items marked *verify* are from third-party sources or unconfirmed and must be checked against official docs during implementation; the README lists whatever turns out unsupported.
+Cells were checked against official docs on 2026-12-01; full evidence, payload examples and the remaining `unverified` items are in `docs/platforms.md`. The README lists whatever turns out unsupported.
 
 | | Claude Code | Codex | Cursor | Kiro |
 |---|---|---|---|---|
-| Install from git, no public marketplace | `/plugin marketplace add <repo>` with repo's own `marketplace.json` | `codex plugin marketplace add <repo>` with `.agents/plugins/marketplace.json` | *verify* (private repo / team marketplace); fallback: copy-in script | `kiro/install.js` (no plugin installer found) |
-| Load entry skill every session | `SessionStart` hook | `SessionStart` hook *verify* plugin-shipped hooks; else skill auto-discovery | `sessionStart` hook (as superpowers does) | steering file `inclusion: always` |
+| Install from git, no public marketplace | `/plugin marketplace add <repo>` with repo's own `marketplace.json` | `codex plugin marketplace add <repo>` with `.agents/plugins/marketplace.json`, then `/plugins` to install | Customize > From GitHub Repository (needs `.cursor-plugin/marketplace.json`), or admin team marketplace (Teams/Enterprise), or local copy to `~/.cursor/plugins/local/`; no CLI command | `kiro/install.js` (no plugin installer found) |
+| Load entry skill every session | `SessionStart` hook | `SessionStart` hook; plugins can ship `hooks/hooks.json` but the user must trust it in `/hooks` (CLI plugin-hook loading unverified end to end); else skill auto-discovery | `sessionStart` hook (as superpowers does) | steering file `inclusion: always` |
 | Skills format | Agent Skills | Agent Skills | Agent Skills | Agent Skills (`.kiro/skills/`) |
-| Subagents | yes | only with multi-agent enabled | yes *verify* | custom agents in `.kiro/agents/` |
+| Subagents | yes (`Agent` tool) | on by default in current releases (`[agents] enabled = true`); only when asked explicitly (`spawn_agent`) | yes (Task tool; `.cursor/agents/`) | custom agents in `.kiro/agents/` (`invoke_sub_agent`) |
 | Block shell command | `PreToolUse` deny | `PreToolUse` deny / exit 2 | `beforeShellExecution` deny | `preToolUse` exit 2 |
-| Ask before shell command | `ask` | **not supported** → block | `ask` | **not supported** → block |
-| Block file edit | `PreToolUse` on Edit/Write | *verify* (hooks may cover shell only) | `preToolUse` deny | `preToolUse` exit 2 on write tool |
-| Block file read | `PreToolUse` on Read | *verify* | `beforeReadFile` deny | `preToolUse` exit 2 on read tool |
-| Hooks apply inside subagents | yes | *verify* | *verify* | reportedly **no** → also set `toolsSettings` (`deniedCommands`, `allowedPaths`) in the Kiro agent config |
-| Extra user step | — | trust hooks in `/hooks`; enable multi-agent | — | re-run install to update |
+| Ask before shell command | `ask` | **not supported** (`ask` is parsed, then the call proceeds) → block | `ask` on `beforeShellExecution` (not enforced on `preToolUse`) | **not supported** → block |
+| Block file edit | `PreToolUse` on Edit/Write | `PreToolUse` on `apply_patch` (matcher aliases `Edit`/`Write`); patch text must be parsed for paths | `preToolUse` matcher `Write` deny | `PreToolUse` exit 2, matcher `write` |
+| Block file read | `PreToolUse` on Read | **not supported** (no read tool; only `cat`-style reads via the shell guard) | `beforeReadFile` deny | `PreToolUse` exit 2, matcher `read` |
+| Hooks apply inside subagents | yes | unverified (docs silent) | unverified (docs silent) | **no** (hook triggers are isolated per sub-agent; permissions are shared) → also set `permissions.rules` (CLI v3 / IDE 1.x) and `toolsSettings` (`deniedCommands`, `deniedPaths`; CLI 2.x only, v3 ignores it) in the Kiro agent config |
+| Extra user step | — | trust hooks in `/hooks` (re-trust after any hook edit) | — | re-run install to update |
 
 ### 8.2 Bootstrap
 `hooks/session-start.js` prints `skills/using-nopowers/SKILL.md` + the platform's reference file, wrapped so the agent treats it as instructions. Kiro gets the same content via the always-included steering file.
@@ -275,11 +275,11 @@ Applies to the platform's edit/write tools (and read tool for `.env*`). Paths ar
 
 **Block edits**
 - Lockfiles: `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `bun.lockb`. (Package managers run via shell may still update them — that's intended.)
-- Build output: `dist/`, `.next/`, `build/`, `coverage/`, `node_modules/`.
-- Existing migrations: files **tracked by git** (`git ls-files`) under `migrations/`, `src/migrations/`, `src/database/migrations/`, `prisma/migrations/`. Creating new migration files, and editing ones not yet committed (e.g. created earlier in the same run), is allowed. Outside a git repo, any existing file in those folders is blocked.
+- Build output: `dist/`, `.next/`, `build/`, `coverage/`, `node_modules/` — files git does not track (tracked source in such a folder, e.g. `src/coverage/coverage.service.ts`, is allowed; outside git, all are blocked).
+- Existing migrations: files under `migrations/`, `src/migrations/`, `src/database/migrations/`, `prisma/migrations/` that are **present at the merge-base** of `HEAD` with the default branch (`origin/HEAD`, else `main`, else `master`). Creating new migration files, and editing ones created earlier in the same run (even committed, since the workflow commits each subtask), is allowed. No resolvable base → files tracked by git (`git ls-files`). Outside a git repo, any existing file in those folders is blocked.
 - `.env`, `.env.*` except `.env.example`.
 
-- `.nopowers/guards.json` (so the agent can't loosen its own guards).
+- `.nopowers/guards.json` at any depth (so the agent can't loosen its own guards). The project root is the git top level, else the nearest ancestor holding `.nopowers/`, else the hook's cwd.
 
 **Block reads**
 - `.env`, `.env.*` except `.env.example`.
@@ -299,7 +299,7 @@ Every rule has a stable id (e.g. `bash.rm-root`, `bash.push-main`, `bash.drop-db
 - `disable`: turn rules off by id. `ask`: downgrade a block rule to ask-first (still block on Codex/Kiro). `protect`: extra glob paths to block edits on.
 - Missing file → rules apply as shipped. Unknown ids → warning on stderr, ignored.
 - The file is edited by humans only (guarded above).
-- Kiro: `install.js` reads the project's `guards.json` when generating the agent's `toolsSettings`; re-run install after changing it.
+- Kiro: `install.js` reads the project's `guards.json` when generating the agent's `permissions.rules` (v3) and `toolsSettings` (2.x); re-run install after changing it.
 
 ### 9.3 Testing the guards
 `tests/guard.test.js` (Node's built-in `node:test`, no deps): a table of commands/paths → expected decision per platform, including tricky forms (`sudo rm -fr ~`, `git push origin HEAD:main`, `bash -c "cat .env"`, `cat .env.example` → allow).
@@ -309,8 +309,8 @@ Every rule has a stable id (e.g. `bash.rm-root`, `bash.push-main`, `bash.drop-db
 Repo URL is a placeholder (`<repo-url>`) until the owner sets it.
 
 - **Claude Code**: `/plugin marketplace add <repo-url>` → `/plugin install nopowers@nopowers`. Update: `/plugin marketplace update nopowers`.
-- **Codex**: `codex plugin marketplace add <repo-url>` → install from `/plugins` → trust the hooks in `/hooks` → enable multi-agent for subagents.
-- **Cursor**: git/private install command once verified; otherwise clone + `node <clone>/cursor/install.js` copying into `.cursor/`.
+- **Codex**: `codex plugin marketplace add <repo-url>` → install from `/plugins` → trust the hooks in `/hooks`. Subagents are on by default (`[agents] enabled = true`; set it only if disabled).
+- **Cursor**: Customize > From GitHub Repository `<repo-url>`; or admin team marketplace import; or `git clone <repo-url> ~/.cursor/plugins/local/nopowers` + reload window. No copy-in installer (no documented CLI command).
 - **Kiro**: `git clone <repo-url>` → `node nopowers/kiro/install.js` (workspace `.kiro/`) or `--global` (`~/.kiro/`). Update: `git pull` + re-run.
 - Each section ends with a "what's enforced on this platform" note pulled from §8.1.
 
@@ -338,17 +338,17 @@ Repo URL is a placeholder (`<repo-url>`) until the owner sets it.
 - Viewports 390×844 (iPhone 14 UA) and 1440×900 (Desktop Chrome UA); Next.js assumed for frontend.
 - Backend evidence via NestJS supertest e2e with secrets redacted.
 - Guard additions: `master` treated like `main`; ask-first for `prisma migrate reset`, `prisma db push --force-reset`, `migration:revert`, `npm publish`; block reading `.env*` through the file-read tool; lockfile guard applies to hand edits only.
-- No custom agent definitions shipped (except Kiro's, for `toolsSettings`); steps dispatch general subagents with the step's skill name + run folder.
+- No custom agent definitions shipped (except Kiro's, for `permissions.rules` and `toolsSettings`); steps dispatch general subagents with the step's skill name + run folder.
 - Guard script in Node, zero dependencies.
 - Parallel implementers share one working tree (disjoint files, targeted test runs, installs before dispatch); review diffs against the base commit recorded at TASK.
-- Existing-migration guard means "tracked by git", so migrations created in the same run stay editable.
+- Existing-migration guard means "present at the merge-base with the default branch", so migrations created (and committed) in the same run stay editable.
 - Git details: the main agent does all commits serially; only run-touched files are committed; a dirty starting tree is flagged at checkpoint 1.
 - BLOCKED cases don't trigger the fix loop; such a run is reported "partially verified".
 - `guards.json` format (`disable` / `ask` / `protect`), rule ids, and protecting `guards.json` itself from agent edits.
 - Monorepo or single repo: QA finds the frontend/backend packages from `package.json` workspaces and scripts; Playwright is installed in the frontend package.
 
 ## 13. Left to the builder
-- Exact manifest fields per platform, verified against current official docs; fill the *verify* cells in §8.1 and adjust README accordingly.
+- Exact manifest fields per platform, verified against current official docs; the §8.1 cells are filled from `docs/platforms.md`; items still marked unverified there are marked so in the README.
 - Exact wording of each skill, within the size budget.
 - Hook payload parsing per platform.
 - Whether Cursor needs the copy-in script.

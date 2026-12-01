@@ -1,0 +1,11 @@
+{
+  "hook_event_name": "PreToolUse",
+  "cwd": "/Users/me/proj",
+  "session_id": "abc",
+  "tool_name": "fs_write",
+  "tool_input": {
+    "command": "create",
+    "path": "/Users/me/proj/package-lock.json",
+    "file_text": "{}"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "file_path": "/Users/me/proj/.env",
+  "content": "SECRET=1",
+  "attachments": [
+    {
+      "type": "file",
+      "file_path": "/Users/me/proj/.env"
+    }
+  ],
+  "hook_event_name": "beforeReadFile",
+  "workspace_roots": [
+    "/Users/me/proj"
+  ]
+}

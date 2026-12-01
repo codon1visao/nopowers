@@ -1,0 +1,13 @@
+{
+  "session_id": "0198f1a2",
+  "cwd": "/Users/me/proj",
+  "hook_event_name": "PreToolUse",
+  "model": "gpt-5",
+  "permission_mode": "default",
+  "turn_id": "turn-001",
+  "tool_name": "Bash",
+  "tool_use_id": "call_abc123",
+  "tool_input": {
+    "command": "git push origin HEAD:main"
+  }
+}

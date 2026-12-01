@@ -1,0 +1,10 @@
+{
+  "name": "nopowers",
+  "displayName": "nopowers",
+  "description": "Lightweight workflow skills and guards for coding agents",
+  "version": "0.1.0",
+  "author": { "name": "nopowers contributors" },
+  "license": "MIT",
+  "skills": "./skills/",
+  "hooks": "./hooks/cursor.json"
+}

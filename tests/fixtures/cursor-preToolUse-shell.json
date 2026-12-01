@@ -1,0 +1,14 @@
+{
+  "tool_name": "Shell",
+  "tool_input": {
+    "command": "npm install",
+    "working_directory": "/project"
+  },
+  "tool_use_id": "abc123",
+  "cwd": "/project",
+  "agent_message": "Installing dependencies...",
+  "hook_event_name": "preToolUse",
+  "workspace_roots": [
+    "/project"
+  ]
+}
