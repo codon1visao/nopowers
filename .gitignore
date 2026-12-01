@@ -1,2 +1,28 @@
+# Dependencies
 node_modules/
+
+# Logs (including NOPOWERS_LOG_PAYLOAD captures if written here)
+*.log
+npm-debug.log*
+logs/
+
+# Test output
+coverage/
+.nyc_output/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local agent and tool state
+.superpowers/
+.codegraph/
+.claude/settings.local.json
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
 .DS_Store
+Thumbs.db
