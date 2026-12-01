@@ -6,5 +6,6 @@
   "author": { "name": "nopowers contributors" },
   "license": "MIT",
   "skills": "./skills/",
+  "commands": "./commands/",
   "hooks": "./hooks/cursor.json"
 }

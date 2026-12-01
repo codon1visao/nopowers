@@ -195,3 +195,15 @@ test('README has per-platform install sections, guards table and config format',
   for (const id of ALL_RULE_IDS) assert.ok(readme.includes('`' + id + '`'), `README missing rule id ${id}`);
   assert.equal((readme.match(/What's enforced here/g) || []).length >= 4, true, 'one "What\'s enforced here" per platform');
 });
+
+test('command files: one per command, description + argument-hint, pass arguments, point at the Commands section', () => {
+  const dir = path.join(ROOT, 'commands');
+  assert.deepEqual(fs.readdirSync(dir).filter((f) => f.endsWith('.md')).sort(), ['bump-version.md', 'fix-issue.md', 'task.md']);
+  for (const f of ['task.md', 'fix-issue.md', 'bump-version.md']) {
+    const { data, body } = frontmatter(read(path.join(dir, f)));
+    assert.ok(data.description, `${f}: description`);
+    assert.ok(data['argument-hint'], `${f}: argument-hint`);
+    assert.ok(body.includes('$ARGUMENTS'), `${f}: $ARGUMENTS`);
+    assert.ok(body.includes('using-nopowers'), `${f}: points at using-nopowers`);
+  }
+});

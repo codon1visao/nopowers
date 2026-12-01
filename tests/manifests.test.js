@@ -35,11 +35,12 @@ test('marketplaces list the nopowers plugin; claude marketplace is named nopower
 test('paths referenced by plugin manifests exist', () => {
   for (const f of PLUGINS) {
     const m = read(f);
-    for (const k of ['skills', 'hooks']) {
+    for (const k of ['skills', 'hooks', 'commands']) {
       if (typeof m[k] === 'string') assert.ok(fs.existsSync(path.join(ROOT, m[k])), `${f}: ${k} -> ${m[k]}`);
     }
   }
   assert.ok(fs.existsSync(path.join(ROOT, 'skills/using-nopowers/SKILL.md')));
+  assert.equal(read('.cursor-plugin/plugin.json').commands, './commands/');
 });
 
 test('marketplace local sources exist', () => {
