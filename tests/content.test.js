@@ -42,6 +42,10 @@ const REQUIRED = {
     '390', '844', '1440', '900', 'iPhone 14', 'Desktop Chrome', 'page.viewportSize()', 'navigator.userAgent',
     'webServer', '-mobile.png', '-desktop.png', '@playwright/test', '--retries=0',
     'distinct from the API', 'next start',
+    'pageerror', 'pageErrors', 'consoleErrors', 'failedRequests', 'Failed to load resource', 'only when its Expected',
+    'horizontalOverflow', 'scrollWidth', 'open every screenshot',
+    'storageState', 'e2e/.auth/user.json', 'auth.setup.ts', "dependencies: ['setup']",
+    "trace: 'retain-on-failure'", 'evidence/traces/', 'error-context.md', 'query string',
   ],
   'backend-testing': [
     'supertest', 'test/', '.e2e-spec.ts', 'Test.createTestingModule', 'redact', 'authorization', 'cookie', 'evidence/',
