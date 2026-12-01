@@ -108,6 +108,7 @@ Reply briefly: surface, round, PASS / FAIL / BLOCKED counts, each failed or bloc
 - An `h3.` line with the task ID (if any), the summary and "verified" or "partially verified".
 - A counts line, then the table `||ID||Case||Expected||Actual||Viewport||Status||Evidence||`, rows in report order.
 - The Evidence cell is `!TC-4-mobile.png|thumbnail! [^TC-4-mobile.json]`. Backend rows: `[^TC-3.json]`. Never link traces here.
+- Rows with no PNG or JSON (BLOCKED, `suite`, `build`, `version`, unit-only): Evidence is the test name or the reason as escaped text, plus the output file where it applies: `[^full-suite-<N>.txt]`, `[^build-<N>.txt]`, or for BLOCKED `[^playwright-<N>.txt]` (if it is in the zip). Rule: never leave a cell empty, use `-` at least.
 - In cell text, escape `|`, `!`, `[`, `]`, `{`, `}`, `*`, `_` with `\`.
 
 Copy `report.md` into `evidence/`, then zip flat from inside `evidence/` into `<id or slug>-evidence.zip`: the cleaned task ID (only `[A-Za-z0-9-]`) when there is one, else the run slug. Put in it:
@@ -116,4 +117,4 @@ Copy `report.md` into `evidence/`, then zip flat from inside `evidence/` into `<
 - the final round's runner output, full-suite and build output
 - `report.md` and `jira-comment.txt`
 
-Command: `zip <name> <files>` (Windows: `tar -a -cf <name> <files>`). Check the file list before zipping. Keep these never in the zip: `traces/`, `e2e/.auth/`, any session file. Trace links in the zipped `report.md` point at files kept locally only.
+Command: `zip <name> <files>` (Windows: `tar -a -cf <name> <files>`). Check the file list before zipping. These are never in the zip: `traces/`, `e2e/.auth/`, any session file. Trace links in the zipped `report.md` point at files kept locally only.

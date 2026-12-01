@@ -38,7 +38,7 @@ const REQUIRED = {
     '| ID | Case | Steps | Expected | Actual | Viewport | User agent | Status | Evidence |',
     'BLOCKED', 'partially verified', 'never', 'report.md', 'parallel', 'full test suite', 'version-bump', 'qa-none-<N>.md',
     'Evidence bundle', 'jira-comment.txt', '-evidence.zip', '<id or slug>', '|thumbnail!', '[^', '||ID||',
-    'never in the zip', 'traces/', 'e2e/.auth/', 'final round', 'escape',
+    'never in the zip', 'traces/', 'e2e/.auth/', 'final round', 'escape', 'never leave a cell empty',
   ],
   'frontend-testing': [
     '390', '844', '1440', '900', 'iPhone 14', 'Desktop Chrome', 'page.viewportSize()', 'navigator.userAgent',
