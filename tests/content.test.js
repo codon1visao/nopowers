@@ -21,13 +21,13 @@ const TOOL_NAMES = [/\bBash\b/, /Task\(/, /Agent tool/, /\bapply_patch\b/, /\bfs
 const REQUIRED = {
   'using-nopowers': [
     'Workflows folder', 'checkpoint', 'references/', 'answer directly',
-    '## Commands', '/task', '/fix-issue', '/bump-version', 'without the slash', 'starts with', 'contains a digit', '#123', 'no ID',
+    '## Commands', '/task', '/fix-issue', '/bump-version', 'without the slash', 'starts with', 'contains a digit', '#123', 'no ID', 'reads as a task', 'as typed',
   ],
   breakdown: [
     'feature', 'bugfix', 'version-bump', 'dependency upgrade', 'depends_on', 'surface', 'parallel',
     'breakdown.md', 'checkpoint', 'reproduces the bug', 'dirty',
     'no unit-test runner',
-    'Preset category', '## Questions',
+    'Preset category', '## Questions', 'or the version the task names',
   ],
   tdd: [
     'fails for the right reason', 'public interface', 'boundaries', 'Test.createTestingModule', 'deterministic',
@@ -61,7 +61,7 @@ const TASK_FLOW_REQUIRED = [
   'evidence/', 'dirty', 'one commit per subtask', 'fix round', 'blocking', 'files QA wrote', 'Planned installs',
   'qa-none-<N>.md', 'as `qa-verify` describes',
   'Never commit a red subtask',
-  'Task ID', 'nopowers/<id>-<slug>', '<YYYY-MM-DD>-<id>-<slug>', '`<id>: `', 'Preset category',
+  'Task ID', 'whenever the task states one', 'task ID (if any) and the branch name', 'as typed', 'without the ID', 'nopowers/<id>-<slug>', '<YYYY-MM-DD>-<id>-<slug>', '`<id>: `', 'Preset category',
 ];
 // Spec §6.2, compared with `#` comments and trailing spaces stripped.
 const TASK_FLOW_FRONTMATTER = [
@@ -205,5 +205,7 @@ test('command files: one per command, description + argument-hint, pass argument
     assert.ok(data['argument-hint'], `${f}: argument-hint`);
     assert.ok(body.includes('$ARGUMENTS'), `${f}: $ARGUMENTS`);
     assert.ok(body.includes('using-nopowers'), `${f}: points at using-nopowers`);
+    const cmd = '`/' + f.replace(/\.md$/, '') + '`';
+    assert.ok(body.includes(cmd), `${f}: body names its command ${cmd}`);
   }
 });

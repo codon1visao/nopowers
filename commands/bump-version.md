@@ -1,6 +1,6 @@
 ---
 description: Bump the project version
-argument-hint: [patch|minor|major|<x.y.z>]
+argument-hint: "[patch|minor|major|<x.y.z>]"
 ---
 This is the `/bump-version` command.
 

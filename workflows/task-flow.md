@@ -38,14 +38,14 @@ task → breakdown ──⏸ after-breakdown──▶ implement → verify → r
 No skill; the main agent does this step.
 
 1. Restate the task in one or two sentences. Ask a question only if breakdown cannot proceed without the answer.
-2. Pick a short kebab-case `<slug>` and create the run folder. With a task ID it is `docs/nopowers/<YYYY-MM-DD>-<id>-<slug>/`.
-3. Record in `task.md`: the task as restated (plus any answers), the `Task ID`, `Preset category` and `Version` (bump level or exact version) when a command gave them, the base commit (`git rev-parse HEAD`), the branch name, and the output of `git status --porcelain`.
+2. Pick a short kebab-case `<slug>` from the description, without the ID, and create the run folder. With a task ID it is `docs/nopowers/<YYYY-MM-DD>-<id>-<slug>/`.
+3. Record in `task.md`: the task as restated (plus any answers), the `Task ID` (as typed), `Preset category` when a command gave them, and `Version` (bump level or exact version) whenever the task states one, the base commit (`git rev-parse HEAD`), the branch name, and the output of `git status --porcelain`.
 4. Create the branch `nopowers/<slug>` (`nopowers/<id>-<slug>` with a task ID) from the current HEAD.
 5. If `.gitignore` lacks `docs/nopowers/*/evidence/`, add it.
 
 **Git rules for the run:**
 - Work on the run branch; never push. The user pushes.
-- With a task ID, every run commit message starts with `<id>: ` (`ABC-12: add login form`).
+- With a task ID, every run commit message starts with `<id>: `, the ID as typed (`ABC-12: add login form`, `#123: fix login`); branch and folder use the cleaned ID.
 - Only the main agent commits, serially, after each parallel group finishes (avoids index-lock collisions): one commit per subtask once its tests are green, and one commit per fix round.
 - Planned installs: commit the dependency manifest and lockfile changes on their own, before the first subtask commit.
 - When verify passes, commit the files QA wrote (e2e tests, test config, dependency manifests) in one commit; they stay as regression tests.
@@ -60,7 +60,7 @@ Skill: `breakdown`. One subagent. Reads `task.md`; writes `breakdown.md`.
 
 It sets the category, lists subtasks (goal, files, `surface`, `depends_on`, planned test cases with ID, case, expected), parallel groups (no dependency between them, no shared files), and any dependency installs.
 
-**⏸ Checkpoint after-breakdown.** Show the category, subtasks, parallel groups, planned test cases, and the dirty-tree note if any. Ask the user and wait. Apply corrections to `breakdown.md`, then continue once they say OK. This is the last stop until the end.
+**⏸ Checkpoint after-breakdown.** Show the task ID (if any) and the branch name, the category, subtasks, parallel groups, planned test cases, and the dirty-tree note if any. Ask the user and wait. Apply corrections to `breakdown.md`, then continue once they say OK. This is the last stop until the end.
 
 ## implement
 

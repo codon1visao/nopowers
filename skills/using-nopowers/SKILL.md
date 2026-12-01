@@ -22,13 +22,13 @@ When unsure: if the task ends with changed files in the repo, it is a coding tas
 
 ## Commands
 
-A message that starts with `/task`, `/fix-issue` or `/bump-version` (or the same word without the slash, on platforms without command files) is a coding task. Run `task-flow` with the category preset:
+A message that starts with `/task`, `/fix-issue` or `/bump-version` (or the same word without the slash, on platforms without command files, when the rest of the message reads as a task to do, not a question about something: "Task 3 is failing, why?" → answer directly) is a coding task. Run `task-flow` with the category preset:
 
 - `/task <task ID> <description>` → `feature`
 - `/fix-issue <task ID> <description>` → `bugfix`
 - `/bump-version [patch|minor|major|<x.y.z>]` → `version-bump`
 
-Task ID (`/task`, `/fix-issue`): the first argument, if it contains a digit (`ABC-12`, `#123`, `4521`). Keep only letters, digits and `-` (`#123` → `123`). No digit → no ID: the whole text is the description and the run goes on without one.
+Task ID (`/task`, `/fix-issue`): the first argument, if it contains a digit (`ABC-12`, `#123`, `4521`). Branch and run-folder names use the ID with only letters, digits and `-` kept (`#123` → `123`); the commit prefix, `task.md` and the report keep the ID as typed (`#123: fix login`). No digit → no ID: the whole text is the description and the run goes on without one.
 
 `/bump-version` takes a bump level or an exact version, never a task ID. No argument → breakdown proposes a version.
 

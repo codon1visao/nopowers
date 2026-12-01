@@ -139,13 +139,13 @@ Three commands preset the category, so the breakdown does not have to guess:
 | `/fix-issue` | `<task ID> <description>` | `bugfix` | the plan (the failing reproduction test is still written first) |
 | `/bump-version` | `[patch\|minor\|major\|<x.y.z>]` | `version-bump` | `tdd`, `e2e` |
 
-The task ID is the first argument if it contains a digit (`ABC-12`, `#123`, `4521`). Only letters, digits and `-` are kept, so `#123` becomes `123`. No digit means no ID, and the whole text is the description. `/bump-version` takes no task ID; with no argument the breakdown proposes a version.
+The task ID is the first argument if it contains a digit (`ABC-12`, `#123`, `4521`). Branch and run-folder names keep only letters, digits and `-` of it (`#123` becomes `123`); commit prefixes, `task.md` and `report.md` keep it as typed (`#123: fix login`), so GitHub issue links still work. No digit means no ID, and the whole text is the description. `/bump-version` takes no task ID; with no argument the breakdown proposes a version.
 
 With an ID, for example `/task ABC-12 add CSV export`:
 
 - branch `nopowers/ABC-12-add-csv-export`
 - run folder `docs/nopowers/<YYYY-MM-DD>-ABC-12-add-csv-export/`
-- every commit message starts with `ABC-12: `
+- every commit message starts with `ABC-12: ` (the ID as typed)
 - the ID appears in `report.md`
 
 Per platform:
