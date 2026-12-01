@@ -189,7 +189,7 @@ test('task-flow body: one ## section per step, skills named, required strings', 
 test('README has per-platform install sections, guards table and config format', () => {
   const { ALL_RULE_IDS } = require('../hooks/lib/overrides');
   const readme = read(path.join(ROOT, 'README.md'));
-  for (const s of ['## Claude Code', '## Codex', '## Cursor', '## Kiro', '<repo-url>', '.nopowers/guards.json', "What's enforced here"]) {
+  for (const s of ['## Claude Code', '## Codex', '## Cursor', '## Kiro', '<repo-url>', '.nopowers/guards.json', "What's enforced here", '### Commands', '/task', '/fix-issue', '/bump-version', '/nopowers:task']) {
     assert.ok(readme.includes(s), `README missing "${s}"`);
   }
   for (const id of ALL_RULE_IDS) assert.ok(readme.includes('`' + id + '`'), `README missing rule id ${id}`);

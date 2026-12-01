@@ -125,9 +125,34 @@ It stops at only two checkpoints:
 1. **After breakdown**: category, subtasks, parallel groups, test cases, dependency installs. You approve or adjust.
 2. **At the end**: `report.md` with what changed, the test-case table, evidence links, review result, nits.
 
-Everything else runs unattended. Work happens on branch `nopowers/<slug>`, one commit per subtask and per fix round; nothing is pushed. Verify and review failures loop through fixes for at most 3 rounds in total (both count toward the limit), then it stops and asks you. Questions and code reading are answered directly, with no workflow.
+Everything else runs unattended. Work happens on branch `nopowers/<slug>` (`nopowers/<id>-<slug>` when you give a task ID, see Commands below), one commit per subtask and per fix round; nothing is pushed. Verify and review failures loop through fixes for at most 3 rounds in total (both count toward the limit), then it stops and asks you. Questions and code reading are answered directly, with no workflow.
 
-Run output lives in `docs/nopowers/<YYYY-MM-DD>-<slug>/` in your project: `task.md`, `breakdown.md`, `qa-*.md`, `review-<N>.md`, `report.md`, and `evidence/` (screenshots, JSON; gitignored). Frontend cases run on mobile (390x844) and desktop (1440x900). Cases that cannot run (no environment) are reported BLOCKED, never faked.
+Run output lives in `docs/nopowers/<YYYY-MM-DD>-<slug>/` (`<YYYY-MM-DD>-<id>-<slug>` with a task ID) in your project: `task.md`, `breakdown.md`, `qa-*.md`, `review-<N>.md`, `report.md`, and `evidence/` (screenshots, JSON; gitignored). Frontend cases run on mobile (390x844) and desktop (1440x900). Cases that cannot run (no environment) are reported BLOCKED, never faked.
+
+### Commands
+
+Three commands preset the category, so the breakdown does not have to guess:
+
+| Command | Arguments | Category | Skips |
+|---|---|---|---|
+| `/task` | `<task ID> <description>` | `feature` | nothing |
+| `/fix-issue` | `<task ID> <description>` | `bugfix` | the plan (the failing reproduction test is still written first) |
+| `/bump-version` | `[patch\|minor\|major\|<x.y.z>]` | `version-bump` | `tdd`, `e2e` |
+
+The task ID is the first argument if it contains a digit (`ABC-12`, `#123`, `4521`). Only letters, digits and `-` are kept, so `#123` becomes `123`. No digit means no ID, and the whole text is the description. `/bump-version` takes no task ID; with no argument the breakdown proposes a version.
+
+With an ID, for example `/task ABC-12 add CSV export`:
+
+- branch `nopowers/ABC-12-add-csv-export`
+- run folder `docs/nopowers/<YYYY-MM-DD>-ABC-12-add-csv-export/`
+- every commit message starts with `ABC-12: `
+- the ID appears in `report.md`
+
+Per platform:
+
+- **Claude Code**: type `/task`, `/fix-issue` or `/bump-version`. The plugin's commands may show up namespaced, e.g. `/nopowers:task`.
+- **Cursor**: the plugin manifest points at the same command files. This follows Cursor's docs and was not run live.
+- **Codex and Kiro**: no `/` menu. Start a message with `task ABC-12 add CSV export` (or `fix-issue ...`, `bump-version ...`); the entry skill treats it the same way.
 
 ## Guard rules
 
