@@ -142,12 +142,14 @@ test('TC-4 signup with an invalid email shows an error', async ({ page }) => {
 From the frontend package, with evidence going to the run folder (absolute path):
 
 ```
-EVIDENCE_DIR=<run-folder>/evidence npx playwright test e2e/<slug>.spec.ts --retries=0 --reporter=list
+EVIDENCE_DIR=<run-folder>/evidence npx playwright test e2e/<a>.spec.ts e2e/<b>.spec.ts --retries=0 --reporter=list
 ```
+
+List all of this round's spec files in this one command: Playwright clears `evidence/traces/` at the start of every run, so a later run would delete the traces of an earlier one. A fix round reruns everything the same way.
 
 `--retries=0` overrides any `retries` in the config: a retry would hide a flaky case behind its last attempt. Save the full output to `evidence/playwright-<N>.txt`. Every case must produce `evidence/<case-id>-mobile.png`, `evidence/<case-id>-desktop.png` and the matching `.json` files; a missing file means the capture failed: fix and run again.
 
-Failed cases leave a trace in `evidence/traces/<dir>/trace.zip`, and an `error-context.md` next to it with the page snapshot at the failure.
+Failed cases leave a trace in `evidence/traces/<dir>/trace.zip` (`<dir>` is the per-test folder Playwright creates there), and an `error-context.md` next to it with the page snapshot at the failure.
 
 Then open every screenshot. Visible breakage (overlap, cut-off text, unstyled page, error overlay) is a FAIL even when the test passed; Actual says what is seen. Check each JSON for secrets as `backend-testing` does before writing the table.
 
