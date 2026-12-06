@@ -34,6 +34,8 @@ Two kinds of tests, never mixed:
 
 **Lean mode.** One subtask with ≤3 files → implement it yourself, no implementer subagent. QA and review always stay separate subagents (independence).
 
+**Models.** Only implementer (coding subtask) subagents may run on a smaller, faster model; the platform reference says how to pick one. Breakdown, QA, review and the main agent keep the session model: they plan, judge and prove. An implementer on the smaller model that reports `red` (or `stopped` for any reason other than a missing file or package) is re-dispatched once on the session model. The user's or project's model choice wins.
+
 **Replies.** Every message to the user is short: result first, tables over prose, no step-by-step narration.
 
 **Categories.** Breakdown picks one; a command presets it as `Preset category` in `task.md`.
@@ -77,7 +79,7 @@ Skill: `tdd`. One subagent per subtask (or yourself in lean mode). Writes code a
 1. Run planned installs once, commit them.
 2. Dispatch each parallel group in parallel; a subtask waits for its `depends_on`.
 3. Implementers run only their own unit tests and lint their own files; never the full suite or the build.
-4. Commit each subtask whose report says `green`. `red`/`stopped` → fix the cause (reassign a file, install a package) and re-dispatch once; otherwise stop and ask with the report.
+4. Commit each subtask whose report says `green`. `red`/`stopped` → fix the cause (reassign a file, install a package) or escalate to the session model (see Models), and re-dispatch once; still not green → stop and ask with the report.
 5. version-bump: edit version and changelog directly, commit once.
 
 **Fix round:** failing checks, failing cases or blocking findings become fix subtasks, dispatched the same way; one commit for the round.

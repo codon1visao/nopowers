@@ -66,13 +66,13 @@ const REQUIRED = {
   ],
 };
 
-const REFERENCE_REQUIRED = ['subagent', 'parallel', 'ask the user', 'do the step yourself'];
+const REFERENCE_REQUIRED = ['subagent', 'parallel', 'ask the user', 'do the step yourself', 'Smaller model (implementers only)'];
 
 const TASK_FLOW_SKILLS = ['breakdown', 'tdd', 'qa-verify', 'frontend-testing', 'backend-testing', 'code-review'];
 const TASK_FLOW_REQUIRED = [
   'nopowers/<slug>', 'docs/nopowers/', 'BLOCKED', 'max_rounds: 3', 'base commit', 'never push', '.gitignore',
   'evidence/', 'dirty', 'one commit per subtask', 'fix round', 'blocking', 'files QA wrote', 'Planned installs',
-  'checks-<N>.md', 'as `qa-verify` describes', 'evidence bundle', '-evidence.zip', 'Definition of Done', 'Lean mode', 'no e2e on a red build',
+  'checks-<N>.md', 'as `qa-verify` describes', 'evidence bundle', '-evidence.zip', 'Definition of Done', 'Lean mode', 'no e2e on a red build', '**Models.**', 'Only implementer (coding subtask) subagents', 're-dispatched once on the session model',
   '| ID | Surface | Case | Steps | Expected |', 'Confirm the test cases',
   'Never commit a red subtask',
   'Task ID', 'whenever the task states one', 'task ID (if any) and the branch name', 'as typed', 'without the ID', 'nopowers/<id>-<slug>', '<YYYY-MM-DD>-<id>-<slug>', '`<id>: `', 'Preset category',

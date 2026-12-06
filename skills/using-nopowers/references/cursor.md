@@ -3,6 +3,7 @@
 | Action | Tool |
 |---|---|
 | Dispatch a subagent | The Task tool with a general-purpose subagent. The prompt holds the skill path, the run-folder path, the subagent's scope and the run rules. |
+| Smaller model (implementers only) | If the Task tool accepts a model, pick a faster one; otherwise use the default (`inherit`). |
 | Dispatch in parallel | Several Task calls in one message. |
 | Ask the user and wait | Write the question or checkpoint summary as your reply and end your turn. |
 | Track todos | `todo_write`. |

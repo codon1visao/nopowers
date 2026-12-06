@@ -3,6 +3,7 @@
 | Action | Tool |
 |---|---|
 | Dispatch a subagent | `invoke_sub_agent` (alias `use_subagent`). The prompt holds the skill path, the run-folder path, the subagent's scope and the run rules. |
+| Smaller model (implementers only) | If the sub-agent invocation accepts a model, pick a faster one; otherwise use the default. |
 | Dispatch in parallel | Several sub-agent invocations at once; Kiro runs them in parallel. |
 | Ask the user and wait | Write the question or checkpoint summary as your reply and end your turn. |
 | Track todos | `todo_list` if your tool list has it; otherwise keep a short checklist in your replies. |

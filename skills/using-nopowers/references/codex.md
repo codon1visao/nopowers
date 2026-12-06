@@ -3,6 +3,7 @@
 | Action | Tool |
 |---|---|
 | Dispatch a subagent | `spawn_agent` with `fork_turns: "none"` (clean context). The message holds the skill path, the run-folder path, the subagent's scope and the run rules. |
+| Smaller model (implementers only) | If `spawn_agent` accepts a `model`, pass a smaller one (a mini model); otherwise the subagent inherits the session model. |
 | Dispatch in parallel | Several `spawn_agent` calls, then `wait_agent` until all have reported. Wait in long stretches (`timeout_ms` 300000 or more), not short polls. |
 | Ask the user and wait | Write the question or checkpoint summary as your reply and end your turn. |
 | Track todos | `update_plan`. |

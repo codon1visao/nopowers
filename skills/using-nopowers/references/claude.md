@@ -3,6 +3,7 @@
 | Action | Tool |
 |---|---|
 | Dispatch a subagent | `Agent` with `subagent_type: "general-purpose"`. The prompt holds the skill path, the run-folder path, the subagent's scope and the run rules. |
+| Smaller model (implementers only) | `Agent` with `model: "sonnet"`; `"haiku"` only for a trivial, mechanical subtask. Omit `model` to use the session model. |
 | Dispatch in parallel | Several `Agent` calls in one message. Each returns its final report to you. |
 | Ask the user and wait | Write the question or checkpoint summary as your reply and end your turn. `AskUserQuestion` suits a short multiple-choice question. |
 | Track todos | `TodoWrite` (newer versions: `TaskCreate` / `TaskUpdate`). |
