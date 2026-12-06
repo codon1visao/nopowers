@@ -48,6 +48,7 @@ The `task` step records all of this in `task.md`.
 - Stop only at the workflow's `checkpoints`. At a checkpoint, show what the workflow says to show, then ask the user and wait. Between checkpoints keep going without asking for approval.
 - Outside a checkpoint, ask a question only when you cannot continue without the answer.
 - The user's instructions and the project's `CLAUDE.md` / `AGENTS.md` override the workflow.
+- Keep every reply concise and clear: result first, tables over prose, no narration of steps. Subagent reports stay a few lines.
 
 ## Platform tools
 

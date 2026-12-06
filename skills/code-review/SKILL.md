@@ -5,58 +5,44 @@ description: Review step of a nopowers run. Fresh, read-only review of one round
 
 # code-review
 
-You review one round of a run. You get the run-folder path, the round `<N>` and the run rules. You did not write the code and share no context with those who did.
-
-Your only output is `review-<N>.md` in the run folder. The main agent turns each `blocking` finding into a fix subtask for an implementer who sees only that finding, so write each one so it can be fixed without asking you anything.
+You review one round, read-only, with no context from the implementers. Output: `review-<N>.md`. Each `blocking` finding becomes a fix subtask for an implementer who sees only that finding: make it fixable without asking you.
 
 ## Rules
 
-- **Read-only.** Never edit code, tests or config, never stage or commit, never install. Never run destructive or state-changing commands: no `git checkout`, `reset`, `stash` or `clean`, no migrations, database resets or deletes.
-- Read-only commands are fine: `git diff`, `git log`, `git show`, reading files.
-- You may run a focused test for a named doubt: one targeted test file or test name (the targeted command in `breakdown.md` `## Commands`). Never the full suite or the build; verify already ran them (`qa-none-<N>.md`). Put the command and its result in the finding.
-- Never read `.env*` files.
-- Judge against `breakdown.md` and the project's rules, not your taste.
+- **Read-only.** No edits, staging, commits, installs; no `git checkout` / `reset` / `stash` / `clean`, migrations or DB changes. `git diff` / `log` / `show` and reading files are fine.
+- You may run one targeted test for a named doubt (put command and result in the finding). Never the full suite, lint or build; verify ran them (`checks-<N>.md`).
+- Never read `.env*`. Judge against `breakdown.md` and project rules, not taste.
 
 ## 1. Read
 
-- `task.md`: the task, the base commit, and the `git status --porcelain` output from the start (files that were dirty).
-- `breakdown.md`: category, subtasks (`S<n>`: goal, files, `depends_on`), test cases (`TC-<n>`: case, expected), `## Root cause` for a bugfix.
-- This round's `qa-*-<N>.md`: results, BLOCKED cases, Notes.
-- The project's `CLAUDE.md` / `AGENTS.md` (root and any in the packages the diff touches).
-- Round 2 and later: the latest earlier `review-*.md`, if one exists (section 5).
+`task.md` (base commit, files dirty at the start), `breakdown.md` (category, subtasks, confirmed cases, `## Root cause`), this round's `checks-<N>.md` and `qa-*-<N>.md`, `CLAUDE.md` / `AGENTS.md` (root and touched packages), and from round 2 the latest earlier `review-*.md` (section 5).
 
 ## 2. Scope
 
-- The code under review is `git diff <base commit>`, plus untracked files the run added (`git status --porcelain`). Start with `git diff <base commit> --stat`, then read each file's hunks.
-- Skip files that were already dirty at the start (listed in `task.md`): those changes are the user's. If a subtask in `breakdown.md` lists one, review only the lines its goal explains.
-- The run folder (`docs/nopowers/<run>/`) is input, not code under review.
-- The e2e tests and test config QA wrote are in scope; judge them like any test.
-- Read surrounding code where a hunk needs context, not the whole repo. Problems in code the run did not touch go under Notes, never as findings.
+`git diff <base commit>` plus untracked files the run added; start with `--stat`. Skip files dirty at the start (the user's), except lines a subtask's goal explains. The run folder is input, not code. QA's e2e tests and config are in scope. Problems in untouched code go under Notes, never as findings.
 
 ## 3. Checks
 
-1. **Correctness vs breakdown.md.** Each subtask's goal is implemented as planned, and each `TC-<n>` behaves as its Expected says (status codes, body fields, text shown). Changes outside the subtasks' listed files need a reason. Every planned case has a test: a unit test with the `TC-<n>` prefix or a row in `qa-*-<N>.md`. Bugfix: the root cause is fixed (not only the symptom), and the reproducing test is there. BLOCKED cases were never run: read their code path closely.
-2. **Test quality.** Check every new or changed test against "What a good test is" in the `tdd` skill: public interface; named for one behavior; real assertions; mock only boundaries; edge cases and error paths; deterministic; no snapshot-only logic tests; seen failing. Also: `.only` / `.skip` left behind, and existing tests weakened, skipped or deleted, or a planned Expected changed, to get green.
-3. **Security.** Secrets (keys, tokens, passwords, connection strings) in code, fixtures or the run folder's evidence; unredacted `authorization` or `cookie` values in evidence. Injection: SQL built from strings (`` `... WHERE id = ${id}` ``, `$queryRawUnsafe`), shell commands with user input, `dangerouslySetInnerHTML` with user data, open redirects. Authz: a new route without the guard its siblings use, or no ownership check (one user reads another's order). Next.js: a route handler or server action with no auth check; secrets in `NEXT_PUBLIC_*` or client components.
-4. **NestJS / Next.js conventions.** NestJS: DTOs with class-validator decorators behind the `ValidationPipe`; providers registered in their module; `NotFoundException` and friends instead of raw throws that become 500; every promise in a request path awaited or handled. Next.js: `'use client'` only where needed; server-only code (DB, secrets) never imported into client components; data fetching and caching as the project does it. React: hydration mismatches (time, random values, or `window` / `localStorage` read while rendering a client component that is also rendered on the server); `useEffect` with missing dependencies, or no cleanup for timers and subscriptions; list items without a stable `key`. Accessibility basics: controls reachable by keyboard (`button` / `a`, not a clickable `div`), form inputs with labels, images with `alt`.
-5. **Project rules.** Every rule in `CLAUDE.md` / `AGENTS.md`. Protected files must not be edited by hand: lockfiles (changes from a planned install are fine), build output (`dist/`, `.next/`, `build/`, `coverage/`), committed migrations, `.env*`, `.nopowers/guards.json` and any path in its `protect` list.
+1. **Correctness vs breakdown.md.** Each subtask goal implemented; each `TC-<n>` behaves as Expected. Every confirmed case has a row in `qa-*-<N>.md` (surface `none`: a unit test with the `TC-<n>` prefix in `checks-<N>.md`). Changes outside listed files need a reason. Bugfix: root cause fixed, not just the symptom. BLOCKED cases: read their code path closely.
+2. **Test quality.** Check every new or changed unit test against "A good unit test" in the `tdd` skill, plus leftover `.only` / `.skip` and tests weakened, skipped, deleted or Expected changed to get green.
+3. **Security.** Secrets in code, fixtures or evidence (unredacted `authorization` / `cookie`); SQL from strings (`$queryRawUnsafe`, template literals), shell with user input, `dangerouslySetInnerHTML` with user data, open redirects; a new route without its siblings' guard or without an ownership check; Next.js handlers/actions with no auth; secrets in `NEXT_PUBLIC_*` or client code.
+4. **Conventions.** NestJS: class-validator DTOs behind `ValidationPipe`, providers registered, `NotFoundException` etc. instead of raw throws, every request-path promise awaited. Next.js: `'use client'` only where needed, no server-only code in client components. React: hydration mismatches (time, random, `window` / `localStorage` while rendering a client component that is also rendered on the server); `useEffect` missing deps or cleanup; lists without a stable `key`. Accessibility: keyboard-reachable controls, labeled inputs, images with `alt`. Other platforms: their equivalent idioms.
+5. **Project rules.** Every `CLAUDE.md` / `AGENTS.md` rule. No hand edits to lockfiles (planned installs fine), build output, committed migrations, `.env*`, `.nopowers/guards.json` or its `protect` paths.
 
 ## 4. blocking or nit
 
-**`blocking`**: wrong or unproven behavior, a security or data risk, or a broken project rule. Examples:
-- Behavior differs from `breakdown.md`: `DELETE /orders/:id` returns 200 where TC-6 expects 404 for a missing order.
-- A planned `TC-<n>` has no test, or its test does not check the Expected.
-- A test that cannot fail: asserts nothing, only "doesn't throw", mocks the unit under test (`jest.spyOn(service, 'cancel').mockResolvedValue(...)` in `OrdersService`'s own spec), or a snapshot is its only check.
-- A secret in code, fixtures or evidence.
-- Injection: user input concatenated into SQL or a shell command.
-- A new NestJS route without `@UseGuards(...)` where its siblings have it; a Next.js route handler that skips the session check.
-- An unhandled promise in a request path: `this.mailer.send(dto)` with no `await` or `.catch` in a controller or service.
-- A hydration mismatch: `new Date().toLocaleString()` rendered in a client component that is also rendered on the server. A control only a mouse can use: `<div onClick={...}>` with no keyboard access.
-- An edit to a protected file, or a broken `CLAUDE.md` / `AGENTS.md` rule.
+**`blocking`**: wrong or unproven behavior, a security or data risk, or a broken project rule. E.g.:
+- Behavior differs from a confirmed case (`DELETE /orders/:id` returns 200 where TC-6 expects 404), or a case has no proof.
+- A test that cannot fail: no assertion, only "doesn't throw", mocks the unit under test, snapshot-only.
+- A secret in code, fixtures or evidence; injection (user input in SQL or a shell command).
+- A route without the guard its siblings use; a Next.js handler or server action with no session check.
+- An unhandled promise in a request path (`this.mailer.send(dto)` with no `await`).
+- A hydration mismatch (`new Date().toLocaleString()` in a client component that is also rendered on the server); a mouse-only control (`<div onClick>`, no keyboard).
+- An edit to a protected file; a broken `CLAUDE.md` / `AGENTS.md` rule.
 
-**`nit`**: works and is proven, could be nicer. Examples: naming (`data2`, `handleStuff`), style the linter does not enforce, minor duplication, a clearer comment, a slightly better test name.
+**`nit`**: works and is proven, could be nicer (naming, unenforced style, minor duplication).
 
-**When in doubt**, ask: "Would I block a merge over this if a teammate opened the PR?" Yes → `blocking`. "I'd approve with a comment" → `nit`. If you cannot name a concrete failure (an input, a request, a state that breaks), it is a `nit` or no finding at all. A green QA round is not a reason to pass; a finding needs evidence, not a hunch.
+**In doubt**: "Would I block a teammate's PR over this?" Yes → `blocking`; "approve with a comment" → `nit`. No concrete failing input or state → `nit` or nothing. Green QA is not a reason to pass.
 
 ## 5. Round 2 and later
 
@@ -112,4 +98,4 @@ Finding rules:
 
 ## 7. Report back
 
-Reply briefly: round, verdict, each `blocking` finding as ID plus one line, the nit count, and the path of `review-<N>.md`.
+≤5 lines: round, verdict, each `blocking` finding as ID + one line, nit count, path of `review-<N>.md`.

@@ -1,23 +1,23 @@
 ---
 name: frontend-testing
-description: Frontend QA for a nopowers run. Runs every frontend test case as a Playwright e2e test on a mobile (iPhone 14, 390x844) and a desktop (Desktop Chrome, 1440x900) project, with screenshots and browser-reported viewport and user agent as evidence. Used with qa-verify.
+description: Web QA for a nopowers run. Runs every web test case as a Playwright e2e test on a mobile (iPhone 14, 390x844) and a desktop (Desktop Chrome, 1440x900) project, with screenshots and browser-reported viewport and user agent as evidence. Used with qa-verify.
 ---
 
 # frontend-testing
 
-How to test the frontend cases for `qa-verify`: Playwright e2e tests against the running Next.js app. `qa-verify` sets the rules, statuses and the table; this skill says how to run the cases and capture the evidence.
+How to run the `web` cases for `qa-verify`: Playwright e2e against the running app (Next.js by default; same approach for any web framework). `qa-verify` owns the rules and the table.
 
 ## 1. Find the app and Playwright
 
-- The frontend package: the one with `next` in its dependencies (check `package.json` workspaces in a monorepo). Install and run everything there.
+- The frontend package: the one with `next` (or another web framework) in its dependencies; check workspaces in a monorepo. Work there.
 - Playwright already set up (`playwright.config.ts`, `@playwright/test` in devDependencies): reuse its `testDir`, `baseURL` and `webServer`, and add or fix the two projects in section 2.
-- Not set up: in the frontend package run `npm install -D @playwright/test` (the project's package manager if it is not npm), then `npx playwright install chromium webkit`, and create the config and helper below. The install changes the manifest and lockfile; list them under Files written.
-- If Jest or Vitest would also pick up `e2e/*.spec.ts`, exclude the folder in their config (`testPathIgnorePatterns`, `exclude`), or the full suite breaks.
+- Not set up: `npm install -D @playwright/test` (the project's package manager), `npx playwright install chromium webkit`, then the config and fixture below. List manifest and lockfile under Files written.
+- Exclude `e2e/` from Jest/Vitest (`testPathIgnorePatterns`, `exclude`) or the unit suite breaks.
 - Install or browser download fails → every case is BLOCKED with the output.
 
 ## 2. Config
 
-Two projects, and every case runs on both. The device presets carry the user agent; the viewport is set explicitly because the presets' defaults differ (iPhone 14: 390×664, Desktop Chrome: 1280×720).
+Every case runs on both projects. Presets carry the user agent; the viewport is set explicitly (preset defaults differ: 390×664, 1280×720).
 
 | Project | Viewport | Device (user agent) |
 |---|---|---|
@@ -50,11 +50,11 @@ export default defineConfig({
 });
 ```
 
-`webServer` starts the Next.js app. Use the frontend's real port (from its `dev` script or `.env.example`), distinct from the API: NestJS also defaults to 3000, and `reuseExistingServer` would then point the tests at the API. The dev server compiles each page on first visit; if the first tests time out, use `next build && next start` as the command or raise `timeout`. If pages need the API or a database, start them the project's way first (`qa-verify`, Environment); missing → those cases are BLOCKED.
+`webServer` starts the app on its real port (from the `dev` script or `.env.example`), distinct from the API: NestJS also defaults to 3000 and `reuseExistingServer` would hit it. First tests time out on dev compiles → use `next build && next start` or raise `timeout`. API or DB needed and missing → those cases are BLOCKED.
 
 ## 3. Evidence fixture
 
-Every test imports `test` from this file. After each test, pass or fail, it saves a screenshot and a JSON with what the running browser reports. The viewport and user agent are read from the page (`page.viewportSize()`, `navigator.userAgent`), never copied from the config. It also records page errors, console errors, failed requests and, on mobile, horizontal overflow. Listeners are set before `use()`; the test fails only after the JSON is written. A case whose Expected is an error state declares the errors it expects (see Tests); matching messages go to `allowedErrors` and do not fail the case.
+Every test imports `test` from here. After each test, pass or fail, it saves a screenshot and a JSON of what the browser reports: viewport and user agent read from the page (`page.viewportSize()`, `navigator.userAgent`), page and console errors, failed requests, and mobile horizontal overflow. The test fails only after the JSON is written. Errors a case declares as expected go to `allowedErrors`.
 
 ```ts
 // e2e/evidence.ts
@@ -118,11 +118,11 @@ export { expect } from '@playwright/test';
 
 ### Signed-in pages
 
-Cases that need a user: write `e2e/auth.setup.ts`, which signs in through the UI as the user from the project's seed or fixture files (never `.env*`) and saves `storageState` to `e2e/.auth/user.json`. Add `e2e/.auth/` to the frontend package's `.gitignore` and list it under Files written. Never copy the session file into evidence. Spec files that need it start with `test.use({ storageState: 'e2e/.auth/user.json' });`. No seed user → those cases are BLOCKED.
+`e2e/auth.setup.ts` signs in through the UI as a seed/fixture user (never `.env*`) and saves `storageState` to `e2e/.auth/user.json`; add `e2e/.auth/` to `.gitignore`; never copy it into evidence. Specs that need it: `test.use({ storageState: 'e2e/.auth/user.json' });`. No seed user → BLOCKED.
 
 ## 4. Tests
 
-One test per case, in `e2e/<slug>.spec.ts`, title starting with the case ID. Drive the page the way a user does (roles, labels, visible text) and assert the Expected column.
+One test per case in `e2e/<slug>.spec.ts`, title starting with the case ID; follow the case's Steps as a user would and assert Expected.
 
 ```ts
 // e2e/signup.spec.ts
@@ -136,12 +136,11 @@ test('TC-4 signup with an invalid email shows an error', async ({ page }) => {
 });
 ```
 
-- Prefer `getByRole`, `getByLabel`, `getByText`; use test ids only when the page has them already.
-- Wait on what the user would see (`toBeVisible`, `toHaveURL`), never on fixed timeouts.
-- Each test creates its own data or uses seed data; no dependence on test order.
-- A layout case ("menu collapses on mobile") asserts per project: `test.info().project.name === 'mobile'`.
-- Loading and error states fetched on the client: produce them with `page.route` (delay the API call, or `route.fulfill({ status: 500 })` / `route.abort()`).
-- A case whose Expected is an error state can log errors on purpose (React error boundaries, caught fetch failures). Declare them first thing in the test: `test.info().annotations.push({ type: 'expected-error', description: '<text the message contains>' })`, or pass `{ annotation: { type: 'expected-error', description: '...' } }` as the second argument of `test(...)`. Every other page or console error still fails the case.
+- `getByRole` / `getByLabel` / `getByText`; test ids only if present. Wait on what users see (`toBeVisible`, `toHaveURL`), never fixed timeouts.
+- Own or seed data; no order dependence. Layout cases branch on `test.info().project.name === 'mobile'`.
+- Client-side loading/error states: `page.route` (delay, `route.fulfill({ status: 500 })`, `route.abort()`).
+- Errors an error-state case logs on purpose: declare first with `test.info().annotations.push({ type: 'expected-error', description: '<text in the message>' })`. Any other error still fails.
+
 ## 5. Run
 
 From the frontend package, with evidence going to the run folder (absolute path):
@@ -150,20 +149,15 @@ From the frontend package, with evidence going to the run folder (absolute path)
 EVIDENCE_DIR=<run-folder>/evidence npx playwright test e2e/<a>.spec.ts e2e/<b>.spec.ts --retries=0 --reporter=list
 ```
 
-List all of this round's spec files in this one command: Playwright clears `evidence/traces/` at the start of every run, so a later run would delete the traces of an earlier one. A fix round reruns everything the same way.
+All of the round's spec files go in this one command: Playwright clears `evidence/traces/` per run. `--retries=0` keeps flaky cases visible. Save output to `evidence/playwright-<N>.txt`. Each case must produce `-mobile.png`, `-desktop.png` and their `.json`; missing → fix and rerun. Failures leave `evidence/traces/<dir>/trace.zip` and an `error-context.md` beside it.
 
-`--retries=0` overrides any `retries` in the config: a retry would hide a flaky case behind its last attempt. Save the full output to `evidence/playwright-<N>.txt`. Every case must produce `evidence/<case-id>-mobile.png`, `evidence/<case-id>-desktop.png` and the matching `.json` files; a missing file means the capture failed: fix and run again.
+Then open every screenshot: visible breakage (overlap, cut-off text, unstyled page, error overlay) is FAIL even if the test passed. Check each JSON for secrets; found → mask in the fixture and rerun, never hand-edit.
 
-Failed cases leave a trace in `evidence/traces/<dir>/trace.zip` (`<dir>` is the per-test folder Playwright creates there), and an `error-context.md` next to it with the page snapshot at the failure.
+## 6. Rows and environment
 
-Then open every screenshot. Visible breakage (overlap, cut-off text, unstyled page, error overlay) is a FAIL even when the test passed; Actual says what is seen. Check each JSON for secrets (tokens, cookies, passwords, keys) before writing the table. Found one → mask it in the fixture (or the test) and run again; never hand-edit evidence.
-
-## 6. Rows
-
-Two rows per case, mobile then desktop, each from its own JSON:
-
-- Viewport: `<width>×<height>` from `viewport`. User agent: `userAgent`, the full string.
-- Status: `passed` → PASS; `failed` or `timedOut` → FAIL, Actual from `error` (shortened to one line); `skipped` or `interrupted` is never PASS: find out why and run again, or mark BLOCKED with the reason if the environment stopped it. A case that passes on one project and fails on the other gets PASS on one row and FAIL on the other.
-- Page errors, console errors or horizontal overflow in the JSON → FAIL, even when `status` was `passed`; Actual names the first one. `allowedErrors` are the ones the case declared: list them under Notes.
-- Failed requests go under Notes. They fail a case only when its Expected says the request succeeds (a planned 401 on a bad login is not a failure). A failed request the Expected says succeeds, or visible breakage on a screenshot, is a FAIL even when the test passed.
-- Evidence: `[png](evidence/TC-4-mobile.png) [json](evidence/TC-4-mobile.json)`. FAIL rows add `[trace](evidence/traces/<dir>/trace.zip)`.
+- Environment: one line per project from its first JSON: `web · mobile: iPhone 14 preset, 390×844, <userAgent>` (full string).
+- Two rows per case, mobile then desktop, Surface `web · mobile` / `web · desktop`, each from its own JSON.
+- Status: `passed` → PASS; `failed`/`timedOut` → `FAIL: <error, one line>`; `skipped`/`interrupted` is never PASS: rerun or BLOCKED with the reason.
+- Page errors, console errors or horizontal overflow in the JSON → FAIL even if `status` was `passed`. `allowedErrors` go under Notes.
+- Failed requests go under Notes; they fail a case only when its Expected says the request succeeds.
+- Image: `[TC-4-mobile.png](evidence/TC-4-mobile.png)`; FAIL rows add `[trace](evidence/traces/<dir>/trace.zip)` under Notes.

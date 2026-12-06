@@ -1,51 +1,47 @@
 ---
 name: qa-verify
-description: Verify step of a nopowers run. Independent QA for one surface - runs every planned test case from breakdown.md, captures real evidence, and writes qa-<surface>-<N>.md with the copy-ready test-case table. Also covers the full test suite and build check and how report.md builds its table.
+description: Verify step of a nopowers run. Independent e2e QA for one surface (web, api, mobile, desktop, cli) - proves every confirmed test case from breakdown.md with real evidence and writes qa-<surface>-<N>.md. Also covers the checks (build, lint, unit suite), report.md, the Jira comment and the evidence bundle.
 ---
 
 # qa-verify
 
-You check that the work does what `breakdown.md` planned, and you prove it. You get the run-folder path, your surface (`frontend` or `backend`), the round `<N>` and the run rules. Use this skill together with the one for your surface: `frontend-testing` or `backend-testing`. Another QA agent may be testing the other surface in parallel.
-
-You did not write the code and share nothing with the people who did. Test what was planned, not what was built.
+You prove that the confirmed test cases in `breakdown.md` hold on the running product, end to end. You get the run folder, your surface, the round `<N>` and the run rules. You did not write the code: test what was planned, not what was built. Another QA agent may test another surface in parallel.
 
 ## Rules
 
-- **No evidence, no PASS.** Every status comes from a test you ran in this round. Every PASS and FAIL row links evidence files that the test run wrote. Never hand-write, edit or copy evidence; never take a viewport, user agent, status code or body from config, code or memory.
-- Expected comes from `breakdown.md`, word for word. Never change it to fit what the app does. If a planned case looks wrong, run it as written and say so under Notes.
-- Do not edit application code. You write e2e tests, test helpers and test config (plus the installs your surface skill names); they stay in the repo as regression tests. Do not commit; the main agent does.
-- Never read `.env*` files. The test runner may load them.
-- Each round, run every case of your surface, not only the ones that failed before.
+- **No evidence, no PASS.** Every status comes from a test run this round, and every row names evidence that run wrote. Never hand-write or edit evidence; never take a device, viewport, user agent or response from config or memory.
+- Case, Steps and Expected come from `breakdown.md`. Never change Expected to fit the app; if Steps don't match the UI (a label differs), adapt the steps and say so under Notes.
+- Never edit application code. You write e2e tests, helpers and test config; they stay as regression tests. Do not commit.
+- Run every case of your surface each round, not only past failures.
 
-## 1. Read
+## 1. Tools per surface
 
-- `breakdown.md`: the `## Test cases` rows whose Surface is yours (your cases), `## Commands`, and `## Subtasks` to see which package and routes they touch.
-- `task.md` and the project's `CLAUDE.md` / `AGENTS.md`.
-- The project's test setup: `package.json` scripts and workspaces, docker-compose files, existing e2e config and tests, seed scripts. Note `.env.test` by name; never open it.
-- Read code only to learn how to reach a behavior (URL, route, form labels), never to decide what the right result is.
+Use the project's existing e2e setup first. Otherwise:
+
+| Surface | Skill / tool | Evidence per case | Environment from |
+|---|---|---|---|
+| `web` | `frontend-testing` (Playwright, mobile + desktop) | `TC-<n>-<project>.png` + `.json` | the page: `viewportSize()`, `navigator.userAgent` |
+| `api` | `backend-testing` (Jest e2e + supertest) | `TC-<n>.json` (request/response, redacted) | runtime: `node -v`, app/DB as started |
+| `ios` | XCUITest (`xcodebuild test -destination ...`) or Maestro; screenshot `xcrun simctl io booted screenshot` | `TC-<n>-ios.png` + runner log | `xcrun simctl list devices booted` (device, iOS version) |
+| `android` | Espresso / UI Automator (`./gradlew connectedAndroidTest`) or Maestro; screenshot `adb exec-out screencap -p` | `TC-<n>-android.png` + runner log | `adb shell getprop ro.product.model` / `ro.build.version.release` |
+| `desktop` | Playwright `_electron` (Electron) or the framework's driver | `TC-<n>-desktop.png` + `.json` | the app window size, OS (`uname -a` / `ver`) |
+| `cli` | run the real binary in a temp dir | `TC-<n>.txt` (command, stdout, stderr, exit code) | `uname -a`, tool version (`<bin> --version`) |
+
+Not listed → pick the platform's standard e2e driver, name it under Environment.
 
 ## 2. Environment
 
-Start what the cases need the way the project does it: its scripts, README and compose files (`docker compose up -d db`, `npm run db:seed`, `npm run test:e2e`). Do not invent infrastructure: no new services, databases or `.env` files.
+Start what the cases need the project's way (scripts, README, compose: `docker compose up -d db`, `npm run db:seed`). Never invent services, databases or `.env` files; never read `.env*`.
 
-A case the environment cannot run (no DB, no seed user, app not startable, browser download fails) is **BLOCKED**, with the reason and the command output that shows it.
+A case the environment cannot run (no DB, no seed user, no simulator, app won't start) is **BLOCKED** with the command output that shows it. BLOCKED is never a pass and never worked around by mocking the thing under test. Mark only the cases the gap stops. Never reset, drop or truncate a database unless the project's own test scripts do it on the test database.
 
-- BLOCKED is never reported as pass, and never a guess.
-- BLOCKED is not a code failure. Do not work around it by mocking the thing under test, skipping steps or weakening the assertion.
-- Mark only the cases the gap stops; run the rest.
-- Never run a database reset, drop or truncate unless the project's own test scripts do it and the target is clearly the test database. Unsure → BLOCKED.
+## 3. Run
 
-## 3. Run each case
-
-1. Write one test per case, named with the case ID first: `TC-4 signup with an invalid email shows an error`. Its assertions check the Expected column.
-2. Run your test files with the command your surface skill gives, with retries off. Save the runner output to `evidence/`.
-3. A test that breaks on its own bug (bad selector, import error, wrong setup) is your bug: fix the test and run again. The status must describe the app, not your test code. Frontend: run all of the round's spec files again in one command (traces are cleared per run).
-4. Pick the status:
-   - **PASS**: the run shows the Expected result, and the evidence files exist.
-   - **FAIL**: the app's result differs from Expected, or a check from the surface skill fails (frontend: page or console errors, overflow, visible breakage). Actual says what happened (status and body, text shown, error message).
-   - **BLOCKED**: the environment stops the case. Actual says why.
-   A case that passes on one run and fails on another is FAIL, Actual `flaky: <what differed>`.
-5. Before writing the table, check that every evidence file you link exists and was written by this run.
+1. One test per case, named with its ID first: `TC-4 signup with an invalid email shows an error`; assertions check Expected.
+2. Run with retries off; save runner output to `evidence/`.
+3. A test broken by its own bug (selector, import, setup) is yours: fix and rerun. The status must describe the app.
+4. Status: **PASS** (Expected seen, evidence exists) · **FAIL** (differs, or a surface check fails: page/console errors, overflow, visible breakage) · **BLOCKED**. Passes once, fails once → FAIL `flaky: <what differed>`.
+5. Check every evidence file you name exists and is from this run.
 
 ## 4. Write qa-<surface>-<N>.md
 
@@ -53,68 +49,70 @@ A case the environment cannot run (no DB, no seed user, app not startable, brows
 # QA <surface>, round <N>
 
 ## Environment
-<what you started and how; what was missing>
+- web · mobile: iPhone 14 preset, 390×844, `Mozilla/5.0 (iPhone; ...)` (from TC-1-mobile.json)
+- App: `http://localhost:3001` (next dev), API + DB via `docker compose up -d`
 
 ## Commands
-- `<exact command>` → `<result line>` (output: `evidence/<file>.txt`)
+- `<exact command>` → `<result line>` (`evidence/<file>.txt`)
 
 ## Results
 PASS <n> · FAIL <n> · BLOCKED <n>
 
-| ID | Case | Steps | Expected | Actual | Viewport | User agent | Status | Evidence |
-|----|------|-------|----------|--------|----------|------------|--------|----------|
-| TC-4 | signup with an invalid email | open /signup; fill Email `a@`; click Sign up | error "Enter a valid email" | error "Enter a valid email" shown | 390×844 | Mozilla/5.0 (iPhone; ...) | PASS | [png](evidence/TC-4-mobile.png) [json](evidence/TC-4-mobile.json) |
-
-## Blocked
-none | - TC-7: <reason> (`evidence/<file>.txt`)
+| ID | Surface | Case | Expected | Steps | Status | Image |
+|----|---------|------|----------|-------|--------|-------|
+| TC-4 | web · mobile | signup with an invalid email | error "Enter a valid email" | open /signup; fill Email `a@`; click Sign up | PASS | [TC-4-mobile.png](evidence/TC-4-mobile.png) |
 
 ## Files written
-<e2e tests, helpers, config, package.json changes>
-
 ## Notes
-none | <planned cases that look wrong, bugs seen outside the planned cases>
+none | adapted steps, cases that look wrong, bugs outside the cases
 ```
 
-Table rules, so the user can copy it as is:
+Row rules (copy-ready):
+- One row per case; `web` and `desktop` one row per project (mobile, then desktop): Surface `web · mobile`.
+- Status: `PASS`, `FAIL: <actual, one line>`, or `BLOCKED: <reason>`.
+- Image: the case's evidence file, linked (PNG; `api` → JSON; `cli` → TXT; BLOCKED → the output that shows it).
+- One line per row, `|` in a cell escaped as `\|`, no HTML.
 
-- One row per case. Frontend: one row per case per Playwright project (mobile, then desktop), so each ID appears twice.
-- ID is the `TC-<n>` from `breakdown.md`. Case and Expected are copied from it. Steps are short and concrete, separated by `;`.
-- Viewport (`390×844`) and User agent come from that row's evidence JSON, as the browser reported them (the full user agent string). Backend rows leave both empty.
-- Evidence holds relative links to the files of that row. BLOCKED rows link the output that shows the blocker.
-- One line per row, `|` inside a cell escaped as `\|`, no HTML.
-
-## 5. Report back
-
-Reply briefly: surface, round, PASS / FAIL / BLOCKED counts, each failed or blocked ID with one line, files written (for the main agent to commit), and the path of your `qa-<surface>-<N>.md`.
+Reply ≤6 lines: surface, round, counts, each FAIL/BLOCKED ID with one line, files written, path of the file.
 
 ## For the main agent
 
-**Full test suite and build** (verify, step 2), once per round after the QA agents return. Run the Full suite and Build commands from `## Commands` and save their output to `evidence/full-suite-<N>.txt` and `evidence/build-<N>.txt`. Write `qa-none-<N>.md` in the format above with:
+### Checks (verify step 1, every round, before e2e)
 
-- a `suite` row and a `build` row: Expected "exit 0, no failing tests" / "exit 0"; Actual = the result line (`Tests: 48 passed, 48 total`) and exit code; Evidence = the output file.
-- one row per surface-`none` case (unit-only): find its test by the `TC-<n>` prefix in test names. Steps = the test file and name; Actual = that test's result in the full suite; Evidence = the test name plus the full-suite result line and output link. No test carries the ID → FAIL, Actual "no test found".
+Run the Build, Lint and Unit (full) commands from `## Commands`; save to `evidence/build-<N>.txt`, `lint-<N>.txt`, `unit-<N>.txt`. Write `checks-<N>.md`:
 
-**version-bump** (`verify: build-tests-changelog`): no QA agents. Run the build and the full test suite, then check that the new version is the same in each released `package.json`, the lockfile and the top changelog entry. Write `qa-none-<N>.md` with rows `build`, `suite` and `version`; evidence is the command output.
+```markdown
+# Checks, round <N>
+| Check | Command | Result | Status |
+|-------|---------|--------|--------|
+| build | `npm run build` | exit 0 | PASS |
+| lint  | `npm run lint` | 0 errors | PASS |
+| unit  | `npm test` | 48 passed, 48 total | PASS |
+```
 
-**The table in report.md.** The main agent writes `report.md` at the end of the run. Build its test-case table from the final round's `qa-*-<N>.md` files, with the same header:
+Add one test-case row per surface-`none` case, in the qa table format: find the unit test by its `TC-<n>` prefix; Image = `unit-<N>.txt`; no test with the ID → `FAIL: no test found`. No lint script → lint row `BLOCKED: no linter`. **version-bump**: add a `version` row: the new version matches in each released `package.json`, the lockfile and the top changelog entry.
 
-- BLOCKED rows first, then the rest by ID number; frontend rows mobile then desktop.
-- Every `TC-<n>` in `breakdown.md` appears (frontend cases twice). A case with no row was not verified: say so; never drop it.
-- Any BLOCKED row → the run is "partially verified", stated in the summary's first line. Only a run where every row is PASS with evidence is "verified".
-- Print the same table in chat at the end checkpoint.
+### report.md and jira-comment.txt (on review pass)
 
-**Evidence bundle.** After `report.md`, write `evidence/jira-comment.txt` in Jira wiki markup:
+Both hold the same five sections, built from the final round's files. Never invent content.
 
-- An `h3.` line with the task ID (if any), the summary and "verified" or "partially verified".
-- A counts line, then the table `||ID||Case||Expected||Actual||Viewport||Status||Evidence||`, rows in report order.
-- The Evidence cell is `!TC-4-mobile.png|thumbnail! [^TC-4-mobile.json]`. Backend rows: `[^TC-3.json]`. Never link traces here.
-- Rows with no PNG or JSON (BLOCKED, `suite`, `build`, `version`, unit-only): Evidence is the test name or the reason as escaped text, plus the output file where it applies: `[^full-suite-<N>.txt]`, `[^build-<N>.txt]`, or for BLOCKED the output file the report row links, by its basename (frontend `playwright-<N>.txt`, backend `jest-e2e-<N>.txt`, or whatever file shows the blocker). Rule: never leave a cell empty, use `-` at least.
-- In cell text, escape `|`, `!`, `[`, `]`, `{`, `}`, `*`, `_` with `\`.
+1. **Status**: `<task ID>: <summary> — verified | partially verified` (any BLOCKED → partially; only all-PASS with evidence is verified).
+2. **Changelog**: 3–6 bullets of user-visible changes, from the run's commits and `breakdown.md` goals.
+3. **Environment**: the `## Environment` lines from each `qa-*-<N>.md`, plus `Build: <branch> @ <short sha>`.
+4. **Test cases**: counts line, then `| ID | Surface | Case | Expected | Steps | Status | Image |`: BLOCKED rows first, then by ID; every `TC-<n>` in `breakdown.md` present (a missing one → row `NOT RUN`, never dropped). Then one line: `Checks: build PASS · lint PASS · unit 48/48`.
+5. **Code review**: `<verdict> in <rounds> round(s) · <n> blocking fixed · <n> nits` plus one line per nit.
 
-Copy `report.md` into `evidence/`, then zip flat from inside `evidence/` into `<id or slug>-evidence.zip`: the cleaned task ID (only `[A-Za-z0-9-]`) when there is one, else the run slug. Put in it:
+`report.md` (markdown) adds: commits (`git log --oneline <base>..HEAD`), evidence links, trace links (local only).
 
-- the PNG, JSON and output files the rows link (final round)
-- the final round's runner output, full-suite and build output
-- `report.md` and `jira-comment.txt`
+`evidence/jira-comment.txt` is Jira wiki markup:
+- `h3. <status line>`; section titles as `*Changelog*`, `*Environment*`, `*Test cases*`, `*Code review*`; bullets `* `; user agents in `{{...}}`.
+- Table header `||ID||Surface||Case||Expected||Steps||Status||Image||`; Image is the file name only (`TC-4-mobile.png`), matching an attached file. Never a trace.
+- Rule: never leave a cell empty, use `-` at least. In cell text escape `|`, `!`, `[`, `]`, `{`, `}`, `*`, `_` with `\`.
 
-Command: `zip <name> <files>` (Windows: `tar -a -cf <name> <files>`). Delete any old zip of the same name first (`zip` updates an existing archive). Check the file list before zipping, and scan every text file in it (JSON, runner, suite and build output, `report.md`, `jira-comment.txt`) for tokens, cookies, passwords and keys; found one → leave that file out and say so at the end checkpoint. These are never in the zip: `traces/`, `e2e/.auth/`, any session file. Trace links in the zipped `report.md` point at files kept locally only.
+Print the status line, the test-case table and the code-review line in chat at the end checkpoint.
+
+### Evidence bundle
+
+Copy `report.md` into `evidence/`, then from inside `evidence/` zip flat into `<id or slug>-evidence.zip` (cleaned task ID, only `[A-Za-z0-9-]`, else the slug). Delete any old zip of that name first. Contents: the PNG, JSON and output files the rows name (final round), the final round's runner, build, lint and unit output, `report.md`, `jira-comment.txt`.
+
+`zip <name> <files>` (Windows: `tar -a -cf <name> <files>`). Before zipping, scan every text file for tokens, cookies, passwords and keys; found one → leave that file out and say so at the checkpoint. These are never in the zip: `traces/`, `e2e/.auth/`, any session file.

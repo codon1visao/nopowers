@@ -1,22 +1,22 @@
 ---
 name: backend-testing
-description: Backend QA for a nopowers run. Runs every backend test case as a NestJS e2e test (supertest, app booted in-process) and saves each request and response, secrets redacted, as JSON evidence. Used with qa-verify.
+description: API QA for a nopowers run. Runs every api test case as a NestJS e2e test (supertest, app booted in-process) and saves each request and response, secrets redacted, as JSON evidence. Used with qa-verify.
 ---
 
 # backend-testing
 
-How to test the backend cases for `qa-verify`: NestJS e2e tests with supertest in `test/*.e2e-spec.ts`, Nest's default e2e setup. `qa-verify` sets the rules, statuses and the table; this skill says how to run the cases and capture the evidence.
+How to run the `api` cases for `qa-verify`: NestJS e2e tests with supertest in `test/*.e2e-spec.ts` (other stacks: their standard HTTP e2e runner, same evidence helper idea). `qa-verify` owns the rules and the table.
 
 ## 1. Find the app and the e2e setup
 
-- The backend package: the one with `@nestjs/core` in its dependencies (check `package.json` workspaces in a monorepo). Run everything there.
-- Reuse what exists: `test/jest-e2e.json`, the `test:e2e` script, existing `*.e2e-spec.ts` files and their helpers (login, seeding, cleanup). Copy their style, including how they import supertest.
-- Missing `supertest`: `npm install -D supertest @types/supertest`. Missing e2e config: create Nest's default `test/jest-e2e.json` (`"testRegex": ".e2e-spec.ts$"`, `ts-jest` transform, `testEnvironment: node`). List the changes under Files written.
-- Read `src/main.ts` for what the app sets up before it listens: global prefix, pipes, filters, interceptors, versioning, cookie parser. The test app needs the same, or it answers differently from the real one.
+- The backend package: the one with `@nestjs/core` (check workspaces). Work there.
+- Reuse `test/jest-e2e.json`, the `test:e2e` script, existing `*.e2e-spec.ts` and their helpers; copy their supertest import style.
+- Missing: `npm install -D supertest @types/supertest`; Nest's default `test/jest-e2e.json` (`"testRegex": ".e2e-spec.ts$"`, `ts-jest`, `testEnvironment: node`). List under Files written.
+- Mirror what `src/main.ts` sets up (prefix, pipes, filters, interceptors, versioning, cookie parser), or the test app answers differently.
 
 ## 2. Boot the app in-process
 
-Build the real `AppModule` with `Test.createTestingModule`, apply what `main.ts` applies, then `app.init()`. If the project has a shared setup function that `main.ts` calls, call it instead of copying.
+Real `AppModule` via `Test.createTestingModule`, same setup as `main.ts` (call its shared setup function if there is one), then `app.init()`.
 
 ```ts
 // test/orders.e2e-spec.ts
@@ -46,13 +46,13 @@ describe('orders (e2e)', () => {
 });
 ```
 
-- The database and other services are the real ones from the project's test setup (compose file, `.env.test` loaded by the runner, seed scripts). Do not override providers to make a case pass. Only an external third-party service with no test instance (payments, email) may be overridden; say which under Notes.
-- Auth: get tokens or cookies through the real login endpoint with seed or test-created users. No way to log in → those cases are BLOCKED.
-- Each test creates the data it needs (through the API or the project's seed helpers) and does not depend on test order.
+- Real DB and services from the project's test setup. Override only third-party services with no test instance (payments, email); name them under Notes.
+- Auth through the real login endpoint with seed or test-created users; no way in → BLOCKED.
+- Each test creates its own data; no order dependence.
 
 ## 3. Evidence helper
 
-Every request in a case goes through `call`. It sends the request, then saves `evidence/<case-id>.json` with the request and the response before any assertion runs, so failing cases keep their evidence too. It must redact secrets: `authorization`, `cookie`, `set-cookie`, tokens, passwords, API keys, in headers and bodies.
+Every case request goes through `call`: it saves `evidence/<case-id>.json` (request + response) before assertions run, redacting `authorization`, `cookie`, `set-cookie`, tokens, passwords and API keys.
 
 ```ts
 // test/evidence.ts
@@ -90,26 +90,22 @@ export async function call(app: INestApplication, caseId: string, req: Req) {
 }
 ```
 
-Calls made only to set up (log in, create a fixture) may use a plain `request(...)` instead; the case's own request must go through `call`.
+Setup-only calls may use plain `request(...)`.
 
 ## 4. Run
 
-From the backend package, with evidence going to the run folder (absolute path), one worker so cases sharing the database do not collide:
+From the backend package, evidence to the run folder (absolute path), one worker:
 
 ```
 EVIDENCE_DIR=<run-folder>/evidence npx jest --config test/jest-e2e.json --runInBand test/orders.e2e-spec.ts
 ```
 
-Use the `test:e2e` script instead when it exists (`npm run test:e2e -- --runInBand test/orders.e2e-spec.ts`). Save the full output to `evidence/jest-e2e-<N>.txt`. Every case must produce `evidence/<case-id>.json`; a missing file means the capture failed: fix and run again.
+Prefer `npm run test:e2e -- --runInBand <files>` when it exists. Save output to `evidence/jest-e2e-<N>.txt`. Each case must produce `evidence/<case-id>.json`; missing → fix and rerun. DB or app won't start → those cases BLOCKED with the output.
 
-Database or app does not start (connection refused, missing env var, failed migration) → the cases that need it are BLOCKED, with the output.
+## 5. Rows and environment
 
-## 5. Rows
-
-One row per case:
-
-- Steps: the request, `GET /api/orders/999 (auth: seed user)`.
-- Actual: the response status and the body fields the Expected names: `404, message "Order not found"`. On FAIL, what came back instead.
-- Viewport and User agent: empty.
-- Evidence: `[json](evidence/TC-3.json)`.
-- Before writing the table, open each JSON and check that no secret value is left in it. Found one → fix `redact`, run again.
+- Environment: `api: NestJS in-process, Node <node -v>, DB <how started>`.
+- One row per case, Surface `api`. Steps: the request (`GET /api/orders/999 as seed user`).
+- Status: `PASS`, or `FAIL: <status and body fields that came back>`.
+- Image: `[TC-3.json](evidence/TC-3.json)`.
+- Open each JSON before writing the table; a secret left in it → fix `redact`, rerun.

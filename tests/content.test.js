@@ -21,7 +21,7 @@ const TOOL_NAMES = [/\bBash\b/, /Task\(/, /Agent tool/, /\bapply_patch\b/, /\bfs
 const REQUIRED = {
   'using-nopowers': [
     'Workflows folder', 'checkpoint', 'references/', 'answer directly',
-    '## Commands', '/task', '/fix-issue', '/bump-version', 'without the slash', 'starts with', 'contains a digit', '#123', 'no ID', 'reads as a task', 'as typed',
+    'concise and clear', '## Commands', '/task', '/fix-issue', '/bump-version', 'without the slash', 'starts with', 'contains a digit', '#123', 'no ID', 'reads as a task', 'as typed',
   ],
   breakdown: [
     'feature', 'bugfix', 'version-bump', 'dependency upgrade', 'depends_on', 'surface', 'parallel',
@@ -29,20 +29,22 @@ const REQUIRED = {
     'no unit-test runner',
     'Preset category', '## Questions', 'or the version the task names', 'fetched on the server',
     'loading', 'empty state', 'mobile-specific',
+    'Definition of Done', '| ID | Subtask | Surface | Case | Steps | Expected |', 'Lint', '`web`', '`api`', '`ios`', '`cli`',
   ],
   tdd: [
-    'fails for the right reason', 'public interface', 'boundaries', 'Test.createTestingModule', 'deterministic',
-    'snapshot', 'edge cases', 'targeted', 'never the full suite',
+    'fails for the right reason', 'Public interface', 'boundaries', 'Test.createTestingModule', 'Deterministic',
+    'snapshot', 'edge cases', 'targeted', 'Never the full suite', 'Unit tests are your tool', 'npx eslint', 'TC-<n> <behavior>',
     'run (never edit) the failing QA test', 'no red test',
     'Server Components', 'user-event', 'next/navigation', 'next/cache', 'FormData', 'error-context.md',
   ],
   'qa-verify': [
-    '| ID | Case | Steps | Expected | Actual | Viewport | User agent | Status | Evidence |',
-    'BLOCKED', 'partially verified', 'never', 'report.md', 'parallel', 'full test suite', 'version-bump', 'qa-none-<N>.md',
-    'Evidence bundle', 'jira-comment.txt', '-evidence.zip', '<id or slug>', '|thumbnail!', '[^', '||ID||',
+    '| ID | Surface | Case | Expected | Steps | Status | Image |', '||ID||Surface||Case||Expected||Steps||Status||Image||',
+    'BLOCKED', 'partially verified', 'never', 'report.md', 'parallel', 'version-bump', 'checks-<N>.md', '| build |', '| lint  |', '| unit  |',
+    '*Changelog*', '*Environment*', '*Test cases*', '*Code review*', 'Tools per surface', 'xcrun simctl', 'adb', '_electron',
+    'Evidence bundle', 'jira-comment.txt', '-evidence.zip', '<id or slug>', 'file name only',
     'never in the zip', 'traces/', 'e2e/.auth/', "final round's runner", '`{`, `}`, `*`, `_`', 'never leave a cell empty',
-    'scan every text file', 'by its basename', 'Delete any old', 'PNG, JSON and output files the rows link',
-    'page or console errors', 'all of the round',
+    'scan every text file', 'Delete any old', 'PNG, JSON and output files the rows name',
+    'page/console errors', 'NOT RUN',
   ],
   'frontend-testing': [
     '390', '844', '1440', '900', 'iPhone 14', 'Desktop Chrome', 'page.viewportSize()', 'navigator.userAgent',
@@ -59,7 +61,7 @@ const REQUIRED = {
   ],
   'code-review': [
     'blocking', 'nit', 'review-', 'base commit', 'breakdown.md', 'CLAUDE.md', 'AGENTS.md', 'security', 'test quality',
-    'pass', 'fail',
+    'pass', 'fail', 'checks-<N>.md', 'A good unit test',
     'hydration', 'a client component that is also rendered on the server', 'useEffect', 'stable `key`', 'keyboard', '`alt`',
   ],
 };
@@ -70,7 +72,8 @@ const TASK_FLOW_SKILLS = ['breakdown', 'tdd', 'qa-verify', 'frontend-testing', '
 const TASK_FLOW_REQUIRED = [
   'nopowers/<slug>', 'docs/nopowers/', 'BLOCKED', 'max_rounds: 3', 'base commit', 'never push', '.gitignore',
   'evidence/', 'dirty', 'one commit per subtask', 'fix round', 'blocking', 'files QA wrote', 'Planned installs',
-  'qa-none-<N>.md', 'as `qa-verify` describes', 'evidence bundle', '-evidence.zip',
+  'checks-<N>.md', 'as `qa-verify` describes', 'evidence bundle', '-evidence.zip', 'Definition of Done', 'Lean mode', 'no e2e on a red build',
+  '| ID | Surface | Case | Steps | Expected |', 'Confirm the test cases',
   'Never commit a red subtask',
   'Task ID', 'whenever the task states one', 'task ID (if any) and the branch name', 'as typed', 'without the ID', 'nopowers/<id>-<slug>', '<YYYY-MM-DD>-<id>-<slug>', '`<id>: `', 'Preset category',
 ];
@@ -200,7 +203,7 @@ test('task-flow body: one ## section per step, skills named, required strings', 
 test('README has per-platform install sections, guards table and config format', () => {
   const { ALL_RULE_IDS } = require('../hooks/lib/overrides');
   const readme = read(path.join(ROOT, 'README.md'));
-  for (const s of ['## Claude Code', '## Codex', '## Cursor', '## Kiro', '<repo-url>', '.nopowers/guards.json', "What's enforced here", '### Commands', '/task', '/fix-issue', '/bump-version', '/nopowers:task', '### Evidence for Jira', 'jira-comment.txt', 'not tried in a live Jira']) {
+  for (const s of ['## Claude Code', '## Codex', '## Cursor', '## Kiro', '<repo-url>', '.nopowers/guards.json', "What's enforced here", '### Commands', '/task', '/fix-issue', '/bump-version', '/nopowers:task', '### Evidence for Jira', 'jira-comment.txt', 'not tried in a live Jira', 'Definition of Done', 'checks-<N>.md']) {
     assert.ok(readme.includes(s), `README missing "${s}"`);
   }
   for (const id of ALL_RULE_IDS) assert.ok(readme.includes('`' + id + '`'), `README missing rule id ${id}`);
