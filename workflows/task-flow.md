@@ -28,7 +28,7 @@ Two kinds of tests, never mixed:
 - **Test cases** (`TC-<n>`, planned in breakdown, confirmed by the user) are the Definition of Done. Verify proves them end to end on the real surface.
 - **Unit tests** are the implementer's TDD tool. They prove code, not the task, and need no `TC` ID.
 
-**Run folder** `docs/nopowers/<YYYY-MM-DD>-<slug>/`: `task.md`, `breakdown.md`, `checks-<N>.md`, `qa-<surface>-<N>.md`, `review-<N>.md`, `report.md`, `evidence/` (gitignored). Steps pass state only through these files.
+**Run folder** `docs/nopowers/<YYYY-MM-DD>-<slug>/`: `task.md`, `breakdown.md`, `checks-<N>.md`, `qa-<surface>-<N>.md`, `review-<N>.md`, `report.md`, `evidence/`. Steps pass state only through these files. The run folder stays local: never staged or committed.
 
 **Dispatching.** Give each subagent its skill's `SKILL.md` path, the run-folder path, its scope (subtask, surface or round) and the run rules: never push, never read `.env*`, do not commit. Subagents write to the run folder and reply in ≤10 lines. No subagents → do each job yourself, in order.
 
@@ -51,13 +51,12 @@ Main agent, no skill.
 2. Pick a kebab-case `<slug>` without the ID. Run folder: `docs/nopowers/<YYYY-MM-DD>-<slug>/`, or `docs/nopowers/<YYYY-MM-DD>-<id>-<slug>/` with a task ID.
 3. Write `task.md`: the task, `Task ID` (as typed), `Preset category`, `Version` whenever the task states one, base commit (`git rev-parse HEAD`), branch, `git status --porcelain`.
 4. Create branch `nopowers/<slug>` (`nopowers/<id>-<slug>` with a task ID).
-5. Add `docs/nopowers/*/evidence/` to `.gitignore` if missing.
+5. Keep the run folder out of git without touching the codebase: add `docs/nopowers/` to the local exclude file (`git rev-parse --git-path info/exclude`) if missing. Never add it to `.gitignore`.
 
 **Git rules:**
 - Never push; the user pushes. Not a git repo → skip branch and commits, say so at the checkpoint.
 - With a task ID every commit message starts with `<id>: ` (as typed); branch and folder use the cleaned ID.
 - Only the main agent commits, by path, never everything: Planned installs first (manifest + lockfile), one commit per subtask once green, one per fix round, one for the files QA wrote. Never commit a red subtask.
-- Run-folder `.md` files go in the next commit; `evidence/` never.
 - A dirty tree at the start: report it at the checkpoint and leave those changes uncommitted.
 
 ## breakdown
@@ -101,6 +100,6 @@ Skill: `code-review`. One fresh subagent per round. Reads `git diff <base commit
 - `max_rounds: 3` counts verify and review failures alike. Round 3 fails → stop, show the open items, ask.
 - Nits go in the report, never auto-fixed.
 
-**Final report.** On pass, build `report.md`, `evidence/jira-comment.txt` and the evidence bundle as `qa-verify` describes. Any BLOCKED row → "partially verified". Commit the run folder.
+**Final report.** On pass, build `report.md`, `evidence/jira-comment.txt` and the evidence bundle as `qa-verify` describes. Any BLOCKED row → "partially verified".
 
 **⏸ Checkpoint end.** In chat: the one-line status, the test-case table, the review line, the `-evidence.zip` path, and "attach the zip's files to the ticket, paste `jira-comment.txt` as a comment". Ask and wait.

@@ -129,11 +129,11 @@ Two kinds of tests: implementers write **unit tests** test-first (TDD) as their 
 
 Everything else runs unattended. Work happens on branch `nopowers/<slug>` (`nopowers/<id>-<slug>` when you give a task ID, see Commands below), one commit per subtask and per fix round; nothing is pushed. Verify and review failures loop through fixes for at most 3 rounds in total (both count toward the limit), then it stops and asks you. Questions and code reading are answered directly, with no workflow.
 
-Run output lives in `docs/nopowers/<YYYY-MM-DD>-<slug>/` (`<YYYY-MM-DD>-<id>-<slug>` with a task ID) in your project: `task.md`, `breakdown.md`, `checks-<N>.md`, `qa-*.md`, `review-<N>.md`, `report.md`, and `evidence/` (screenshots, JSON; gitignored). Web cases run on mobile (390x844) and desktop (1440x900). Cases that cannot run (no environment) are reported BLOCKED, never faked.
+Run output lives in `docs/nopowers/<YYYY-MM-DD>-<slug>/` (`<YYYY-MM-DD>-<id>-<slug>` with a task ID) in your project: `task.md`, `breakdown.md`, `checks-<N>.md`, `qa-*.md`, `review-<N>.md`, `report.md`, and `evidence/` (screenshots, JSON). The run folder is never committed: nopowers lists `docs/nopowers/` in the repo's local exclude file (`.git/info/exclude`), so your `.gitignore` and codebase stay untouched. Web cases run on mobile (390x844) and desktop (1440x900). Cases that cannot run (no environment) are reported BLOCKED, never faked.
 
 ### Evidence for Jira
 
-The end of a run also writes `evidence/<id or slug>-evidence.zip` and `evidence/jira-comment.txt` (gitignored, never committed).
+The end of a run also writes `evidence/<id or slug>-evidence.zip` and `evidence/jira-comment.txt` (never committed).
 
 - The comment proves the task is done: status line, changelog summary, environment (device, viewport, user agent, OS, build), the test-case table `ID | Surface | Case | Expected | Steps | Status | Image` (Image = file name in the zip), checks, and the code-review summary.
 - The zip is flat: the screenshots and JSON the final round's rows name, runner, build, lint and unit output, `report.md`, `jira-comment.txt`.
