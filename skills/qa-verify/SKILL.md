@@ -73,7 +73,7 @@ Row rules (copy-ready):
 - Image: the case's evidence file, linked (PNG; `api` → JSON; `cli` → TXT; BLOCKED → the output that shows it).
 - One line per row, `|` in a cell escaped as `\|`, no HTML.
 
-Reply ≤6 lines: surface, round, counts, each FAIL/BLOCKED ID with one line, files written, path of the file.
+Reply: `qa <surface> r<N>: PASS n · FAIL n · BLOCKED n · <file>`, then one line per FAIL/BLOCKED ID, then `files: <written files>`. Nothing else.
 
 ## For the main agent
 
@@ -97,19 +97,19 @@ Add one test-case row per surface-`none` case, in the qa table format: find the 
 Both hold the same five sections, built from the final round's files. Never invent content.
 
 1. **Status**: `<task ID>: <summary> — verified | partially verified` (any BLOCKED → partially; only all-PASS with evidence is verified).
-2. **Changelog**: 3–6 bullets of user-visible changes, from the run's commits and `breakdown.md` goals.
+2. **Changelog**: up to 5 one-line bullets of user-visible changes, from the run's commits and `breakdown.md` goals.
 3. **Environment**: the `## Environment` lines from each `qa-*-<N>.md`, plus `Build: <branch> @ <short sha>`.
 4. **Test cases**: counts line, then `| ID | Surface | Case | Expected | Steps | Status | Image |`: BLOCKED rows first, then by ID; every `TC-<n>` in `breakdown.md` present (a missing one → row `NOT RUN`, never dropped). Then one line: `Checks: build PASS · lint PASS · unit 48/48`.
-5. **Code review**: `<verdict> in <rounds> round(s) · <n> blocking fixed · <n> nits` plus one line per nit; or `not run (request with /code-review)`.
+5. **Code review**: one line, `<verdict> in <rounds> round(s) · <n> blocking fixed · <n> nits`, plus up to 3 short nit lines (more → `+<n> more in review-<N>.md`); or `not run (request with /code-review)`.
 
-`report.md` (markdown) adds: commits (`git log --oneline <base>..HEAD`), evidence links, trace links (local only).
+`report.md` is the same content in markdown plus one `Run:` block: commits (`git log --oneline <base>..HEAD`) and the evidence folder path. No prose beyond that.
 
 `evidence/jira-comment.txt` is Jira wiki markup:
 - `h3. <status line>`; section titles as `*Changelog*`, `*Environment*`, `*Test cases*`, `*Code review*`; bullets `* `; user agents in `{{...}}`.
 - Table header `||ID||Surface||Case||Expected||Steps||Status||Image||`; Image is the file name only (`TC-4-mobile.png`), matching an attached file. Never a trace.
 - Rule: never leave a cell empty, use `-` at least. In cell text escape `|`, `!`, `[`, `]`, `{`, `}`, `*`, `_` with `\`.
 
-Print the status line, the test-case table and the code-review line in chat at the end checkpoint.
+At the end checkpoint print only what `task-flow` lists for it; the full table stays in the files.
 
 ### Evidence bundle
 

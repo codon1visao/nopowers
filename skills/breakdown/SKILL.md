@@ -108,4 +108,4 @@ Ask nothing directly: pick the most reasonable default and list it under `## Que
 
 ## 9. Report back
 
-≤5 lines: category, subtasks/groups, number of test cases per surface, installs, dirty files touched, questions.
+One line: `breakdown: <category> · <n> subtasks / <g> groups · <n> cases (web 4, api 3) · installs <n> · dirty touched <n> · questions <n>`. The plan lives in `breakdown.md`.

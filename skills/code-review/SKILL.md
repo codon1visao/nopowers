@@ -100,4 +100,4 @@ Finding rules:
 
 ## 7. Report back
 
-≤5 lines: round, verdict, each `blocking` finding as ID + one line, nit count, path of `review-<N>.md`.
+Reply: `review r<N>: pass | fail · <n> blocking · <n> nits · review-<N>.md`, then one line per `blocking` finding (ID + what). Nothing else.
