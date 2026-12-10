@@ -21,7 +21,7 @@ const TOOL_NAMES = [/\bBash\b/, /Task\(/, /Agent tool/, /\bapply_patch\b/, /\bfs
 const REQUIRED = {
   'using-nopowers': [
     'Workflows folder', 'checkpoint', 'references/', 'answer directly',
-    'concise and clear', 'Update version to 2.4.0', 'Build release app with version increases', 'Cut a new minor release', 'upgrade next to 15', '## Commands', '/task', '/fix-issue', '/bump-version', '/code-review', '`optional`', 'without the slash', 'starts with', 'contains a digit', '#123', 'no ID', 'reads as a task', 'as typed',
+    'concise and clear', 'Update version to 2.4.0', 'Build release app with version increases', 'Cut a new minor release', 'upgrade next to 15', '## Commands', '/task', '/fix-issue', '/bump-version', '/code-review', '`optional`', 'Profile: <name>', 'without the slash', 'starts with', 'contains a digit', '#123', 'no ID', 'reads as a task', 'as typed',
   ],
   breakdown: [
     'feature', 'bugfix', 'version-bump', 'dependency upgrade', 'depends_on', 'surface', 'parallel',
@@ -72,7 +72,7 @@ const TASK_FLOW_SKILLS = ['breakdown', 'tdd', 'qa-verify', 'frontend-testing', '
 const TASK_FLOW_REQUIRED = [
   'nopowers/<slug>', 'docs/nopowers/', 'BLOCKED', 'max_rounds: 3', 'base commit', 'never push', '.gitignore',
   'evidence/', 'dirty', 'one commit per subtask', 'fix round', 'blocking', 'files QA wrote', 'Planned installs',
-  'checks-<N>.md', 'as `qa-verify` describes', 'evidence bundle', '-evidence.zip', 'Definition of Done', 'Lean mode', 'no e2e on a red build', '**Reports save tokens.**', 'only the non-PASS rows', '**Optional.**', 'not run (request with `/code-review`)', 'standalone review', 'merge-base', 'info/exclude', 'never staged or committed', 'Never add it to `.gitignore`', '**Models.**', 'Only implementer (coding subtask) subagents', 're-dispatched once on the session model',
+  'checks-<N>.md', 'as `qa-verify` describes', 'evidence bundle', '-evidence.zip', 'Definition of Done', 'Lean mode', 'no e2e on a red build', '**Profiles.**', 'the `lite` profile', 'not in `lite`', '**Reports save tokens.**', 'only the non-PASS rows', '**Optional.**', 'not run (request with `/code-review`)', 'standalone review', 'merge-base', 'info/exclude', 'never staged or committed', 'Never add it to `.gitignore`', '**Models.**', 'Only implementer (coding subtask) subagents', 're-dispatched once on the session model',
   '| ID | Surface | Case | Steps | Expected |', 'Confirm the test cases',
   'Never commit a red subtask',
   'Task ID', 'whenever the task states one', 'task ID (if any) and the branch name', 'as typed', 'without the ID', 'nopowers/<id>-<slug>', '<YYYY-MM-DD>-<id>-<slug>', '`<id>: `', 'Preset category',
@@ -95,6 +95,12 @@ const TASK_FLOW_FRONTMATTER = [
   '  version-bump:',
   '    skip: [tdd, e2e]',
   '    verify: build-tests-changelog',
+  'profiles:',
+  '  full:',
+  '    default: true',
+  '    skip: []',
+  '  lite:',
+  '    skip: [e2e, evidence]',
 ].join('\n');
 
 const read = (f) => fs.readFileSync(f, 'utf8');
@@ -204,7 +210,7 @@ test('task-flow body: one ## section per step, skills named, required strings', 
 test('README has per-platform install sections, guards table and config format', () => {
   const { ALL_RULE_IDS } = require('../hooks/lib/overrides');
   const readme = read(path.join(ROOT, 'README.md'));
-  for (const s of ['## Claude Code', '## Codex', '## Cursor', '## Kiro', '<repo-url>', '.nopowers/guards.json', "What's enforced here", '### Commands', '/task', '/fix-issue', '/bump-version', '/nopowers:task', '### Evidence for Jira', 'jira-comment.txt', 'not tried in a live Jira', 'Definition of Done', 'checks-<N>.md', '.git/info/exclude']) {
+  for (const s of ['## Claude Code', '## Codex', '## Cursor', '## Kiro', '<repo-url>', '.nopowers/guards.json', "What's enforced here", '### Commands', '/task', '/fix-issue', '/bump-version', '/nopowers:task', '### Evidence for Jira', 'jira-comment.txt', 'not tried in a live Jira', 'Definition of Done', 'checks-<N>.md', '.git/info/exclude', '--profile full', 'Other platforms always run `full`']) {
     assert.ok(readme.includes(s), `README missing "${s}"`);
   }
   for (const id of ALL_RULE_IDS) assert.ok(readme.includes('`' + id + '`'), `README missing rule id ${id}`);

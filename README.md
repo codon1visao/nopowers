@@ -87,7 +87,10 @@ cd <your-project>
 node ~/nopowers/kiro/install.js                    # this project: ./.kiro/
 node ~/nopowers/kiro/install.js --global           # all projects: ~/.kiro/
 node ~/nopowers/kiro/install.js --project <dir>    # a project from anywhere
+node ~/nopowers/kiro/install.js --profile full     # turn e2e + evidence back on
 ```
+
+**Profile.** Kiro installs with `--profile lite` by default, to save credits on small plans: no e2e tests and no evidence report (screenshots, `report.md`, Jira comment, zip). Test cases are still planned and confirmed, and each is proven by a unit or integration test named `TC-<n>`. Re-run the installer with `--profile full` for the whole workflow. Other platforms always run `full`.
 
 It writes the skills, an always-on steering file (the bootstrap), guard hooks, and a `nopowers` custom agent carrying static deny permissions. Update with `git -C ~/nopowers pull` and re-run `node ~/nopowers/kiro/install.js` (same flags). **Re-run it after changing `.nopowers/guards.json` too**: the static denies are generated from it. With `--global`, the overrides come only from an explicit `--project <dir>`; otherwise the global agent uses the defaults.
 

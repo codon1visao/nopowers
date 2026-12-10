@@ -57,6 +57,7 @@ The `task` step records all of this in `task.md`.
 - To use a skill, read its `SKILL.md` (the platform reference says where skills live). When a step dispatches a subagent, pass the skill's path and the run-folder path; the subagent reads them itself.
 - The breakdown step sets the category. Apply that category's `skip` list and overrides from the frontmatter for the rest of the run.
 - Steps in the frontmatter's `optional` list run only when the user asks for them.
+- A `Profile: <name>` line in the bootstrap selects that entry of the frontmatter's `profiles`; apply its `skip` list for the whole run. No line → the `default` profile.
 - Stop only at the workflow's `checkpoints`. At a checkpoint, show what the workflow says to show, then ask the user and wait. Between checkpoints keep going without asking for approval.
 - Outside a checkpoint, ask a question only when you cannot continue without the answer.
 - The user's instructions and the project's `CLAUDE.md` / `AGENTS.md` override the workflow.

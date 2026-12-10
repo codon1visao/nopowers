@@ -1,1 +1,1 @@
-{"name":"nopowers","version":"0.2.0","private":true,"license":"MIT","engines":{"node":">=20"},"scripts":{"test":"node --test"}}
+{"name":"nopowers","version":"0.3.0","private":true,"license":"MIT","engines":{"node":">=20"},"scripts":{"test":"node --test"}}
