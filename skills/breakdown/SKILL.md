@@ -49,7 +49,7 @@ Each case is a behavior a tester checks on the running product, without reading 
 - **ID**: `TC-1`, `TC-2`, … unique; never renumber or reuse.
 - **Surface**: where it is proven: `web`, `api`, `ios`, `android`, `desktop`, `cli`. Use `none` only for what no e2e run can show (a server-fetched loading/error state, a pure library); it is proven by a unit test named `TC-<n> ...`.
 - **Case**: the situation ("submit signup with an invalid email").
-- **Steps**: short, concrete, `;`-separated ("open /signup; fill Email `a@`; click Sign up").
+- **Steps**: short, concrete, `;`-separated ("open /signup; fill Email `a@`; click Sign up"). Profile `lite` (no e2e): write cases a unit or integration test can prove, and drop the E2E line from `## Commands`.
 - **Expected**: the observable result: status and body fields, text shown, row written, email sent.
 
 Cover: happy path, then the errors that matter: invalid input (400), not found (404), unauthenticated/forbidden (401/403), empty, limits, duplicates. UI subtasks also plan loading (when visible), empty state and error states, plus one mobile-specific case where mobile and desktop layouts differ. A loading or error state fetched on the server is surface `none`. Keep the list tight: one case per behavior, no duplicates of what a unit test already proves.

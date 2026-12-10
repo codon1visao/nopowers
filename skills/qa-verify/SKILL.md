@@ -90,7 +90,7 @@ Run the Build, Lint and Unit (full) commands from `## Commands`; save to `eviden
 | unit  | `npm test` | 48 passed, 48 total | PASS |
 ```
 
-Add one test-case row per surface-`none` case, in the qa table format: find the unit test by its `TC-<n>` prefix; Image = `unit-<N>.txt`; no test with the ID → `FAIL: no test found`. No lint script → lint row `BLOCKED: no linter`. **version-bump**: add a `version` row: the new version matches in each released `package.json`, the lockfile and the top changelog entry.
+Add one test-case row per surface-`none` case (profile `lite`: per case, every surface), in the qa table format: find the unit test by its `TC-<n>` prefix; Image = `unit-<N>.txt`; no test with the ID → `FAIL: no test found`. No lint script → lint row `BLOCKED: no linter`. **version-bump**: add a `version` row: the new version matches in each released `package.json`, the lockfile and the top changelog entry.
 
 ### report.md and jira-comment.txt (at the end of the run)
 

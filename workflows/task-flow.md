@@ -15,6 +15,12 @@ categories:
   version-bump:
     skip: [tdd, e2e]
     verify: build-tests-changelog   # build + lint + unit tests + version/changelog consistency
+profiles:
+  full:
+    default: true
+    skip: []
+  lite:                    # Kiro installer default; no e2e, no evidence
+    skip: [e2e, evidence]
 ---
 
 # task-flow
@@ -31,7 +37,7 @@ Two kinds of tests, never mixed:
 
 **Run folder** `docs/nopowers/<YYYY-MM-DD>-<slug>/`: `task.md`, `breakdown.md`, `checks-<N>.md`, `qa-<surface>-<N>.md`, `review-<N>.md`, `report.md`, `evidence/`. Steps pass state only through these files. The run folder stays local: never staged or committed.
 
-**Dispatching.** Give each subagent its skill's `SKILL.md` path, the run-folder path, its scope (subtask, surface or round) and the run rules: never push, never read `.env*`, do not commit. Subagents write to the run folder. No subagents → do each job yourself, in order.
+**Dispatching.** Give each subagent its skill's `SKILL.md` path, the run-folder path, its scope (subtask, surface or round), the profile when it is not `full`, and the run rules: never push, never read `.env*`, do not commit. Subagents write to the run folder. No subagents → do each job yourself, in order.
 
 **Reports save tokens.** A subagent's reply is one status line in its skill's format plus one line per problem (FAIL, BLOCKED, blocking finding, question); never the plan, files read or passing items. Details stay in the run-folder file; the main agent opens it only when it needs one.
 
@@ -40,6 +46,10 @@ Two kinds of tests, never mixed:
 **Models.** Only implementer (coding subtask) subagents may run on a smaller, faster model; the platform reference says how to pick one. Breakdown, QA, review and the main agent keep the session model: they plan, judge and prove. An implementer on the smaller model that reports `red` (or `stopped` for any reason other than a missing file or package) is re-dispatched once on the session model. The user's or project's model choice wins.
 
 **Replies.** Every message to the user is short: result first, tables over prose, no step-by-step narration.
+
+**Profiles.** The bootstrap's `Profile:` line picks one; no line → `full`. Apply its `skip` list together with the category's.
+- `full`: everything below.
+- `lite` (cheap plans): skips `e2e` and `evidence`. Test cases are still planned and confirmed, but each is proven by a unit or integration test named `TC-<n> ...` that the implementer writes; checks report them. No QA subagents, no screenshots, no `evidence/`, `report.md`, Jira comment or zip. Switch back by setting the profile to `full`.
 
 **Categories.** Breakdown picks one; a command presets it as `Preset category` in `task.md`.
 - `feature` (default; also dependency upgrades): nothing skipped.
@@ -91,7 +101,7 @@ Skill: `tdd`. One subagent per subtask (or yourself in lean mode). Writes code a
 Skills: `qa-verify`, plus `frontend-testing`, `backend-testing` or the platform note in `qa-verify`. Round `<N>` starts at 1.
 
 1. **Checks** (main agent, `qa-verify` "Checks"): build, lint, full unit suite. Write `checks-<N>.md`. Any failure → fix round now; no e2e on a red build.
-2. **E2E** (skipped for version-bump): dispatch in parallel one QA subagent per surface in the test cases. QA never shares context with implementers and tests the confirmed cases, not the code. Each writes `qa-<surface>-<N>.md` and evidence.
+2. **E2E** (skipped for version-bump and the `lite` profile): dispatch in parallel one QA subagent per surface in the test cases. QA never shares context with implementers and tests the confirmed cases, not the code. Each writes `qa-<surface>-<N>.md` and evidence.
 3. BLOCKED (environment cannot run the case) is never a pass and never starts a fix round.
 4. Any FAIL → fix round. All pass/BLOCKED → commit the files QA wrote, then review if it was requested, otherwise the final report.
 
@@ -107,6 +117,6 @@ Skill: `code-review`. One fresh subagent per round. Reads `git diff <base commit
 
 **`/code-review` after the run.** Use the run folder for the current branch (or the task ID / folder given). Review round `<N>` = the last verify round; on fail, fix rounds run implement → verify → review as above; on pass, rebuild the final report and show the end checkpoint again. No run for this branch → standalone review: create `docs/nopowers/<YYYY-MM-DD>-review-<branch>/` with a `task.md` whose base commit is the merge-base with the default branch, run one review round, report the findings and fix nothing unless the user asks.
 
-**Final report** (after verify passes, or after review passes when it ran). Build `report.md`, `evidence/jira-comment.txt` and the evidence bundle as `qa-verify` describes. Any BLOCKED row → "partially verified".
+**Final report** (after verify passes, or after review passes when it ran; skipped by `evidence`, so not in `lite`). Build `report.md`, `evidence/jira-comment.txt` and the evidence bundle as `qa-verify` describes. Any BLOCKED row → "partially verified".
 
-**⏸ Checkpoint end.** In chat, at most about 10 lines: the status line; `PASS n · FAIL n · BLOCKED n`; the checks line; the review line (or "not run, request with `/code-review`"); only the non-PASS rows; the paths of `report.md`, `jira-comment.txt` and the `-evidence.zip`; and "attach the zip's files to the ticket, paste `jira-comment.txt` as a comment". The full table stays in the files. Ask and wait.
+**⏸ Checkpoint end.** In chat, at most about 10 lines: the status line; `PASS n · FAIL n · BLOCKED n`; the checks line; the review line (or "not run, request with `/code-review`"); only the non-PASS rows; the paths of `report.md`, `jira-comment.txt` and the `-evidence.zip`; and "attach the zip's files to the ticket, paste `jira-comment.txt` as a comment". The full table stays in the files. `lite`: status line, the checks table from `checks-<N>.md` (its `TC` rows included), the review line; no paths or zip. Ask and wait.

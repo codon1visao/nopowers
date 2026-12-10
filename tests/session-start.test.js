@@ -68,3 +68,10 @@ test('CLI kiro: plain text', () => {
   const r = run('kiro');
   assert.match(r.stdout, /^<nopowers-bootstrap>/);
 });
+
+test('bootstrap carries a Profile line only when one is given (Kiro installer)', () => {
+  const { buildBootstrap } = require('../hooks/session-start');
+  const root = require('node:path').resolve(__dirname, '..');
+  for (const p of ['claude', 'codex', 'cursor', 'kiro']) assert.ok(!/^Profile: /m.test(buildBootstrap(p, root)), p);
+  assert.ok(buildBootstrap('kiro', root, { profile: 'lite' }).includes('\nProfile: lite\n'));
+});

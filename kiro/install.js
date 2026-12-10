@@ -4,7 +4,9 @@
 // Kiro installer: Kiro has no plugin system, so copy nopowers into a project's
 // `.kiro/` (or `~/.kiro/` with --global).
 //
-//   node kiro/install.js [--global] [--project <dir>] [--force]
+//   node kiro/install.js [--global] [--project <dir>] [--force] [--profile lite|full]
+//
+// --profile (default lite): lite skips e2e and the evidence report; full runs the whole workflow.
 //
 // A skill folder of the same name that an earlier nopowers install did not write (not in
 // nopowers/installed-skills.json) is never replaced: the install aborts listing the folders,
@@ -137,7 +139,10 @@ function readManifest(file) {
 }
 
 // `projectDir` is where .nopowers/guards.json is read; null -> no overrides.
-function install({ target, projectDir, global: isGlobal = false, force = false }) {
+const PROFILES = ['lite', 'full'];
+
+function install({ target, projectDir, global: isGlobal = false, force = false, profile = 'lite' }) {
+  if (!PROFILES.includes(profile)) throw new Error(`unknown profile "${profile}" (use ${PROFILES.join(' or ')})`);
   const written = [];
   const tgt = path.resolve(target);
   const nopowersDir = path.join(tgt, 'nopowers');
@@ -175,7 +180,7 @@ function install({ target, projectDir, global: isGlobal = false, force = false }
   }
 
   // steering: always-included bootstrap (content read from the source repo; workflows from target)
-  const bootstrap = buildBootstrap('kiro', REPO_ROOT, { workflowsDir: path.join(nopowersDir, 'workflows') });
+  const bootstrap = buildBootstrap('kiro', REPO_ROOT, { workflowsDir: path.join(nopowersDir, 'workflows'), profile });
   const template = fs.readFileSync(path.join(__dirname, 'steering', 'nopowers.md'), 'utf8');
   writeFile(path.join(tgt, 'steering', 'nopowers.md'), template.replace('{{BOOTSTRAP}}', () => bootstrap), written);
 
@@ -207,6 +212,12 @@ const emptyOverrides = () => ({ disable: new Set(), ask: new Set(), protect: [] 
 function main(argv) {
   const isGlobal = argv.includes('--global');
   const force = argv.includes('--force');
+  const fi = argv.indexOf('--profile');
+  const profile = fi >= 0 ? argv[fi + 1] : 'lite';
+  if (!PROFILES.includes(profile)) {
+    process.stderr.write(`nopowers: --profile must be ${PROFILES.join(' or ')}\n`);
+    return 1;
+  }
   const pi = argv.indexOf('--project');
   const explicit = pi >= 0 && argv[pi + 1] ? path.resolve(argv[pi + 1]) : null;
   const projectDir = explicit || path.resolve(process.cwd());
@@ -214,8 +225,8 @@ function main(argv) {
   // --global: the cwd's guards.json is not applied to every project; only an explicit --project.
   const overridesDir = isGlobal && !explicit ? null : projectDir;
   try {
-    const { written } = install({ target, projectDir: overridesDir, global: isGlobal, force });
-    process.stdout.write(`nopowers: installed ${written.length} files into ${target}\n`);
+    const { written } = install({ target, projectDir: overridesDir, global: isGlobal, force, profile });
+    process.stdout.write(`nopowers: installed ${written.length} files into ${target} (profile: ${profile})\n`);
     return 0;
   } catch (e) {
     if (e && e.code !== 'NOPOWERS_SKILL_CONFLICT') throw e;

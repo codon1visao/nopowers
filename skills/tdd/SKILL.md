@@ -17,7 +17,7 @@ You implement one subtask (or, in a fix round, the failing checks, cases or find
 
 - Edit only your subtask's files. Need another file or a package → stop and report.
 - Unit and integration tests only, in the project's unit-test location. No e2e tests (Playwright, `*.e2e-spec.ts`, XCUITest, Espresso): those are QA's.
-- A test case with surface `none` needs a unit test named `TC-<n> <behavior>`; verify finds it by that prefix.
+- A test case with surface `none` needs a unit test named `TC-<n> <behavior>`; verify finds it by that prefix. Profile `lite`: every test case of your subtask does (an integration test where a unit test can't show it).
 
 ## 3. Loop
 

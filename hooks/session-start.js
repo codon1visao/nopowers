@@ -18,6 +18,7 @@ function buildBootstrap(platform, pluginRoot, opts = {}) {
   const entry = readIfExists(path.join(skillDir, 'SKILL.md'));
   const ref = /^[\w-]+$/.test(String(platform)) ? readIfExists(path.join(skillDir, 'references', `${platform}.md`)) : '';
   const parts = ['<nopowers-bootstrap>', `Plugin root: ${root}`, `Workflows folder: ${workflows}`];
+  if (opts && opts.profile) parts.push(`Profile: ${opts.profile}`);
   if (entry) parts.push(entry.replace(/\s+$/, ''));
   if (ref) parts.push(ref.replace(/\s+$/, ''));
   parts.push('</nopowers-bootstrap>');

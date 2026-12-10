@@ -226,3 +226,24 @@ test('CLI --global ignores cwd overrides unless --project is given', () => {
   assert.equal(r.status, 0, r.stderr);
   assert.ok(!agent().includes('push'));
 });
+
+test('profile: lite by default, full on request, bad value rejected', () => {
+  const { project, target } = mk();
+  install({ target, projectDir: project, global: false });
+  const steering = () => fs.readFileSync(path.join(target, 'steering', 'nopowers.md'), 'utf8');
+  assert.ok(steering().includes('\nProfile: lite\n'));
+  install({ target, projectDir: project, global: false, profile: 'full' });
+  assert.ok(steering().includes('\nProfile: full\n'));
+  assert.throws(() => install({ target, projectDir: project, global: false, profile: 'cheap' }), /unknown profile/);
+});
+
+test('CLI: --profile full is written; a bad --profile exits non-zero', () => {
+  const { project, target } = mk();
+  const ok = spawnSync('node', [INSTALL, '--project', project, '--profile', 'full'], { encoding: 'utf8' });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /profile: full/);
+  assert.ok(fs.readFileSync(path.join(target, 'steering', 'nopowers.md'), 'utf8').includes('\nProfile: full\n'));
+  const bad = spawnSync('node', [INSTALL, '--project', project, '--profile', 'x'], { encoding: 'utf8' });
+  assert.notEqual(bad.status, 0);
+  assert.match(bad.stderr, /--profile must be/);
+});
