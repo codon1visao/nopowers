@@ -92,7 +92,7 @@ Run the Build, Lint and Unit (full) commands from `## Commands`; save to `eviden
 
 Add one test-case row per surface-`none` case, in the qa table format: find the unit test by its `TC-<n>` prefix; Image = `unit-<N>.txt`; no test with the ID → `FAIL: no test found`. No lint script → lint row `BLOCKED: no linter`. **version-bump**: add a `version` row: the new version matches in each released `package.json`, the lockfile and the top changelog entry.
 
-### report.md and jira-comment.txt (on review pass)
+### report.md and jira-comment.txt (at the end of the run)
 
 Both hold the same five sections, built from the final round's files. Never invent content.
 
@@ -100,7 +100,7 @@ Both hold the same five sections, built from the final round's files. Never inve
 2. **Changelog**: 3–6 bullets of user-visible changes, from the run's commits and `breakdown.md` goals.
 3. **Environment**: the `## Environment` lines from each `qa-*-<N>.md`, plus `Build: <branch> @ <short sha>`.
 4. **Test cases**: counts line, then `| ID | Surface | Case | Expected | Steps | Status | Image |`: BLOCKED rows first, then by ID; every `TC-<n>` in `breakdown.md` present (a missing one → row `NOT RUN`, never dropped). Then one line: `Checks: build PASS · lint PASS · unit 48/48`.
-5. **Code review**: `<verdict> in <rounds> round(s) · <n> blocking fixed · <n> nits` plus one line per nit.
+5. **Code review**: `<verdict> in <rounds> round(s) · <n> blocking fixed · <n> nits` plus one line per nit; or `not run (request with /code-review)`.
 
 `report.md` (markdown) adds: commits (`git log --oneline <base>..HEAD`), evidence links, trace links (local only).
 
