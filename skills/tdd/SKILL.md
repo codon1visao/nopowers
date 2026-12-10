@@ -63,16 +63,12 @@ Review checks the same list.
 
 ## 7. Report back
 
-Your reply is the report; write nothing to the run folder. ≤8 lines:
+Your reply is the report; write nothing to the run folder. At most 4 lines:
 
 ```
-Subtask: S2 (or: fix round <N>: TC-4, R1-2)
-Status: green | red | stopped (needs file / package / answer)
-Files: src/orders/orders.service.ts, src/orders/orders.service.spec.ts
-RED:   npx jest src/orders/orders.service.spec.ts → expected 404, received 200
-GREEN: npx jest src/orders/orders.service.spec.ts → 6 passed
-Lint:  npx eslint <files> → clean
-Notes: deviations, needed files, questions (or none)
+S2: green | red | stopped (needs <file / package / answer>) · files: orders.service.ts, orders.service.spec.ts
+RED: expected 404, received 200 · GREEN: 6 passed · lint: clean
+Notes: <deviations or questions; omit the line if none>
 ```
 
 Stuck after a few honest attempts → leave the best state, report `red` with what fails and what you tried.

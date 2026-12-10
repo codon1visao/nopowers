@@ -31,7 +31,9 @@ Two kinds of tests, never mixed:
 
 **Run folder** `docs/nopowers/<YYYY-MM-DD>-<slug>/`: `task.md`, `breakdown.md`, `checks-<N>.md`, `qa-<surface>-<N>.md`, `review-<N>.md`, `report.md`, `evidence/`. Steps pass state only through these files. The run folder stays local: never staged or committed.
 
-**Dispatching.** Give each subagent its skill's `SKILL.md` path, the run-folder path, its scope (subtask, surface or round) and the run rules: never push, never read `.env*`, do not commit. Subagents write to the run folder and reply in ≤10 lines. No subagents → do each job yourself, in order.
+**Dispatching.** Give each subagent its skill's `SKILL.md` path, the run-folder path, its scope (subtask, surface or round) and the run rules: never push, never read `.env*`, do not commit. Subagents write to the run folder. No subagents → do each job yourself, in order.
+
+**Reports save tokens.** A subagent's reply is one status line in its skill's format plus one line per problem (FAIL, BLOCKED, blocking finding, question); never the plan, files read or passing items. Details stay in the run-folder file; the main agent opens it only when it needs one.
 
 **Lean mode.** One subtask with ≤3 files → implement it yourself, no implementer subagent. QA and review always stay separate subagents (independence).
 
@@ -107,4 +109,4 @@ Skill: `code-review`. One fresh subagent per round. Reads `git diff <base commit
 
 **Final report** (after verify passes, or after review passes when it ran). Build `report.md`, `evidence/jira-comment.txt` and the evidence bundle as `qa-verify` describes. Any BLOCKED row → "partially verified".
 
-**⏸ Checkpoint end.** In chat: the one-line status, the test-case table, the review line (or "not run, request with `/code-review`"), the `-evidence.zip` path, and "attach the zip's files to the ticket, paste `jira-comment.txt` as a comment". Ask and wait.
+**⏸ Checkpoint end.** In chat, at most about 10 lines: the status line; `PASS n · FAIL n · BLOCKED n`; the checks line; the review line (or "not run, request with `/code-review`"); only the non-PASS rows; the paths of `report.md`, `jira-comment.txt` and the `-evidence.zip`; and "attach the zip's files to the ticket, paste `jira-comment.txt` as a comment". The full table stays in the files. Ask and wait.
