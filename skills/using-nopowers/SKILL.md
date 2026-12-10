@@ -22,11 +22,12 @@ When unsure: if the task ends with changed files in the repo, it is a coding tas
 
 ## Commands
 
-A message that starts with `/task`, `/fix-issue` or `/bump-version` (or the same word without the slash, on platforms without command files, when the rest of the message reads as a task to do, not a question about something: "Task 3 is failing, why?" → answer directly) is a coding task. Run `task-flow` with the category preset:
+A message that starts with `/task`, `/fix-issue`, `/bump-version` or `/code-review` (or the same word without the slash, on platforms without command files, when the rest of the message reads as a task to do, not a question about something: "Task 3 is failing, why?" → answer directly) is a coding task. Run `task-flow` with the category preset:
 
 - `/task <task ID> <description>` → `feature`
 - `/fix-issue <task ID> <description>` → `bugfix`
 - `/bump-version [patch|minor|major|<x.y.z>]` → `version-bump`
+- `/code-review [task ID | run folder]` → run only `task-flow`'s optional `review` step on an existing run (its section says how; no run → standalone review of the branch)
 
 Task ID (`/task`, `/fix-issue`): the first argument, if it contains a digit (`ABC-12`, `#123`, `4521`). Branch and run-folder names use the ID with only letters, digits and `-` kept (`#123` → `123`); the commit prefix, `task.md` and the report keep the ID as typed (`#123: fix login`). No digit → no ID: the whole text is the description and the run goes on without one.
 
@@ -55,6 +56,7 @@ The `task` step records all of this in `task.md`.
 - Run the `steps` from the frontmatter in order. Each `## <step>` section says what to do, which skill it uses and which run-folder files it reads and writes.
 - To use a skill, read its `SKILL.md` (the platform reference says where skills live). When a step dispatches a subagent, pass the skill's path and the run-folder path; the subagent reads them itself.
 - The breakdown step sets the category. Apply that category's `skip` list and overrides from the frontmatter for the rest of the run.
+- Steps in the frontmatter's `optional` list run only when the user asks for them.
 - Stop only at the workflow's `checkpoints`. At a checkpoint, show what the workflow says to show, then ask the user and wait. Between checkpoints keep going without asking for approval.
 - Outside a checkpoint, ask a question only when you cannot continue without the answer.
 - The user's instructions and the project's `CLAUDE.md` / `AGENTS.md` override the workflow.

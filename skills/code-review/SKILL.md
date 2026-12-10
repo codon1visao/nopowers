@@ -17,6 +17,8 @@ You review one round, read-only, with no context from the implementers. Output: 
 
 `task.md` (base commit, files dirty at the start), `breakdown.md` (category, subtasks, confirmed cases, `## Root cause`), this round's `checks-<N>.md` and `qa-*-<N>.md`, `CLAUDE.md` / `AGENTS.md` (root and touched packages), and from round 2 the latest earlier `review-*.md` (section 5).
 
+No `breakdown.md` (standalone `/code-review`): judge correctness against `task.md`, the commit messages and the code's evident intent; skip the test-case checks.
+
 ## 2. Scope
 
 `git diff <base commit>` plus untracked files the run added; start with `--stat`. Skip files dirty at the start (the user's), except lines a subtask's goal explains. The run folder is input, not code. QA's e2e tests and config are in scope. Problems in untouched code go under Notes, never as findings.

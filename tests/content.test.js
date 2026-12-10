@@ -21,7 +21,7 @@ const TOOL_NAMES = [/\bBash\b/, /Task\(/, /Agent tool/, /\bapply_patch\b/, /\bfs
 const REQUIRED = {
   'using-nopowers': [
     'Workflows folder', 'checkpoint', 'references/', 'answer directly',
-    'concise and clear', 'Update version to 2.4.0', 'Build release app with version increases', 'Cut a new minor release', 'upgrade next to 15', '## Commands', '/task', '/fix-issue', '/bump-version', 'without the slash', 'starts with', 'contains a digit', '#123', 'no ID', 'reads as a task', 'as typed',
+    'concise and clear', 'Update version to 2.4.0', 'Build release app with version increases', 'Cut a new minor release', 'upgrade next to 15', '## Commands', '/task', '/fix-issue', '/bump-version', '/code-review', '`optional`', 'without the slash', 'starts with', 'contains a digit', '#123', 'no ID', 'reads as a task', 'as typed',
   ],
   breakdown: [
     'feature', 'bugfix', 'version-bump', 'dependency upgrade', 'depends_on', 'surface', 'parallel',
@@ -61,7 +61,7 @@ const REQUIRED = {
   ],
   'code-review': [
     'blocking', 'nit', 'review-', 'base commit', 'breakdown.md', 'CLAUDE.md', 'AGENTS.md', 'security', 'test quality',
-    'pass', 'fail', 'checks-<N>.md', 'A good unit test',
+    'pass', 'fail', 'checks-<N>.md', 'A good unit test', 'standalone `/code-review`',
     'hydration', 'a client component that is also rendered on the server', 'useEffect', 'stable `key`', 'keyboard', '`alt`',
   ],
 };
@@ -72,7 +72,7 @@ const TASK_FLOW_SKILLS = ['breakdown', 'tdd', 'qa-verify', 'frontend-testing', '
 const TASK_FLOW_REQUIRED = [
   'nopowers/<slug>', 'docs/nopowers/', 'BLOCKED', 'max_rounds: 3', 'base commit', 'never push', '.gitignore',
   'evidence/', 'dirty', 'one commit per subtask', 'fix round', 'blocking', 'files QA wrote', 'Planned installs',
-  'checks-<N>.md', 'as `qa-verify` describes', 'evidence bundle', '-evidence.zip', 'Definition of Done', 'Lean mode', 'no e2e on a red build', 'info/exclude', 'never staged or committed', 'Never add it to `.gitignore`', '**Models.**', 'Only implementer (coding subtask) subagents', 're-dispatched once on the session model',
+  'checks-<N>.md', 'as `qa-verify` describes', 'evidence bundle', '-evidence.zip', 'Definition of Done', 'Lean mode', 'no e2e on a red build', '**Optional.**', 'not run (request with `/code-review`)', 'standalone review', 'merge-base', 'info/exclude', 'never staged or committed', 'Never add it to `.gitignore`', '**Models.**', 'Only implementer (coding subtask) subagents', 're-dispatched once on the session model',
   '| ID | Surface | Case | Steps | Expected |', 'Confirm the test cases',
   'Never commit a red subtask',
   'Task ID', 'whenever the task states one', 'task ID (if any) and the branch name', 'as typed', 'without the ID', 'nopowers/<id>-<slug>', '<YYYY-MM-DD>-<id>-<slug>', '`<id>: `', 'Preset category',
@@ -83,6 +83,7 @@ const TASK_FLOW_FRONTMATTER = [
   'description: "Default workflow for any coding task: feature, bug fix, version bump."',
   'steps: [task, breakdown, implement, verify, review]',
   'checkpoints: [after-breakdown, end]',
+  'optional: [review]',
   'review:',
   '  max_rounds: 3',
   'categories:',
@@ -212,8 +213,8 @@ test('README has per-platform install sections, guards table and config format',
 
 test('command files: one per command, description + argument-hint, pass arguments, point at the Commands section', () => {
   const dir = path.join(ROOT, 'commands');
-  assert.deepEqual(fs.readdirSync(dir).filter((f) => f.endsWith('.md')).sort(), ['bump-version.md', 'fix-issue.md', 'task.md']);
-  for (const f of ['task.md', 'fix-issue.md', 'bump-version.md']) {
+  assert.deepEqual(fs.readdirSync(dir).filter((f) => f.endsWith('.md')).sort(), ['bump-version.md', 'code-review.md', 'fix-issue.md', 'task.md']);
+  for (const f of ['task.md', 'fix-issue.md', 'bump-version.md', 'code-review.md']) {
     const { data, body } = frontmatter(read(path.join(dir, f)));
     assert.ok(data.description, `${f}: description`);
     assert.ok(data['argument-hint'], `${f}: argument-hint`);

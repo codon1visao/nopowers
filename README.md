@@ -2,7 +2,7 @@
 
 A lightweight alternative to the superpowers skills plugin. Seven skills, one workflow, two stops. Installs on **Claude Code, Codex, Cursor and Kiro** straight from this git repo (no public marketplace).
 
-One entry skill loads at the start of every session. For a coding task (feature, bug fix, version bump) it runs the `task-flow` workflow: breakdown, test-first implementation, QA verification with real evidence, code review. Guard hooks block dangerous shell commands and protected files.
+One entry skill loads at the start of every session. For a coding task (feature, bug fix, version bump) it runs the `task-flow` workflow: breakdown, test-first implementation, QA verification with real evidence, and code review when you ask for it. Guard hooks block dangerous shell commands and protected files.
 
 ```
 TASK → BREAKDOWN ──⏸ checkpoint──▶ IMPLEMENT → VERIFY → REVIEW ──pass──▶ ⏸ final report
@@ -127,7 +127,7 @@ It stops at only two checkpoints:
 
 Two kinds of tests: implementers write **unit tests** test-first (TDD) as their own tool; verify first runs **build, lint and the full unit suite**, then proves each confirmed **test case** end to end with the surface's own tool (Playwright for web, supertest for APIs, XCUITest/Maestro for iOS, Espresso/Maestro for Android, the real binary for CLIs).
 
-Everything else runs unattended. Work happens on branch `nopowers/<slug>` (`nopowers/<id>-<slug>` when you give a task ID, see Commands below), one commit per subtask and per fix round; nothing is pushed. Verify and review failures loop through fixes for at most 3 rounds in total (both count toward the limit), then it stops and asks you. Questions and code reading are answered directly, with no workflow.
+Everything else runs unattended. Work happens on branch `nopowers/<slug>` (`nopowers/<id>-<slug>` when you give a task ID, see Commands below), one commit per subtask and per fix round; nothing is pushed. Code review is optional: ask for it in the task ("… and review it") or run `/code-review` after the run. Verify and review failures loop through fixes for at most 3 rounds in total, then it stops and asks you. Questions and code reading are answered directly, with no workflow.
 
 Run output lives in `docs/nopowers/<YYYY-MM-DD>-<slug>/` (`<YYYY-MM-DD>-<id>-<slug>` with a task ID) in your project: `task.md`, `breakdown.md`, `checks-<N>.md`, `qa-*.md`, `review-<N>.md`, `report.md`, and `evidence/` (screenshots, JSON). The run folder is never committed: nopowers lists `docs/nopowers/` in the repo's local exclude file (`.git/info/exclude`), so your `.gitignore` and codebase stay untouched. Web cases run on mobile (390x844) and desktop (1440x900). Cases that cannot run (no environment) are reported BLOCKED, never faked.
 
@@ -143,13 +143,14 @@ The end of a run also writes `evidence/<id or slug>-evidence.zip` and `evidence/
 
 ### Commands
 
-Three commands preset the category, so the breakdown does not have to guess:
+Three commands preset the category, so the breakdown does not have to guess, and `/code-review` runs the optional review:
 
 | Command | Arguments | Category | Skips |
 |---|---|---|---|
 | `/task` | `<task ID> <description>` | `feature` | nothing |
 | `/fix-issue` | `<task ID> <description>` | `bugfix` | the plan (the failing reproduction test is still written first) |
 | `/bump-version` | `[patch\|minor\|major\|<x.y.z>]` | `version-bump` | `tdd`, `e2e` |
+| `/code-review` | `[task ID \| run folder]` | the run's own | runs only the review step: findings become fix rounds, then the report is rebuilt. No run on the branch → standalone review of the branch, findings only |
 
 The task ID is the first argument if it contains a digit (`ABC-12`, `#123`, `4521`). Branch and run-folder names keep only letters, digits and `-` of it (`#123` becomes `123`); commit prefixes, `task.md` and `report.md` keep it as typed (`#123: fix login`), so GitHub issue links still work. No digit means no ID, and the whole text is the description. `/bump-version` takes no task ID; with no argument the breakdown proposes a version.
 
@@ -162,7 +163,7 @@ With an ID, for example `/task ABC-12 add CSV export`:
 
 Per platform:
 
-- **Claude Code**: type `/task`, `/fix-issue` or `/bump-version`. The plugin's commands may show up namespaced, e.g. `/nopowers:task`.
+- **Claude Code**: type `/task`, `/fix-issue`, `/bump-version` or `/code-review`. The plugin's commands may show up namespaced, e.g. `/nopowers:task`; Claude Code also has a built-in `/code-review`, so use `/nopowers:code-review` if the built-in one opens.
 - **Cursor**: the plugin manifest points at the same command files. This follows Cursor's docs and was not run live.
 - **Codex and Kiro**: no `/` menu. Start a message with `task ABC-12 add CSV export` (or `fix-issue ...`, `bump-version ...`); the entry skill treats it the same way.
 

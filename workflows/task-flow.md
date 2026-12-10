@@ -3,6 +3,7 @@ name: task-flow
 description: "Default workflow for any coding task: feature, bug fix, version bump."
 steps: [task, breakdown, implement, verify, review]
 checkpoints: [after-breakdown, end]
+optional: [review]         # runs only when the user asks (task message or /code-review)
 review:
   max_rounds: 3
 categories:
@@ -19,9 +20,9 @@ categories:
 # task-flow
 
 ```
-task → breakdown ──⏸ confirm test cases──▶ implement (TDD, unit) → verify (checks, then e2e) → review ──pass──▶ ⏸ end (report + Jira comment)
-                                              ▲                                                   │
-                                              └──────────────── fail: fix round ──────────────────┘  round 3 fails → stop, ask
+task → breakdown ──⏸ confirm test cases──▶ implement (TDD, unit) → verify (checks, then e2e) ──pass──▶ ⏸ end (report + Jira comment)
+                                              ▲                              │    └─ review requested → review ──pass──▶ ⏸ end
+                                              └──────── fail: fix round ─────┴──────────────────────────┘  round 3 fails → stop, ask
 ```
 
 Two kinds of tests, never mixed:
@@ -90,16 +91,20 @@ Skills: `qa-verify`, plus `frontend-testing`, `backend-testing` or the platform 
 1. **Checks** (main agent, `qa-verify` "Checks"): build, lint, full unit suite. Write `checks-<N>.md`. Any failure → fix round now; no e2e on a red build.
 2. **E2E** (skipped for version-bump): dispatch in parallel one QA subagent per surface in the test cases. QA never shares context with implementers and tests the confirmed cases, not the code. Each writes `qa-<surface>-<N>.md` and evidence.
 3. BLOCKED (environment cannot run the case) is never a pass and never starts a fix round.
-4. Any FAIL → fix round. All pass/BLOCKED → commit the files QA wrote, go to review.
+4. Any FAIL → fix round. All pass/BLOCKED → commit the files QA wrote, then review if it was requested, otherwise the final report.
 
 ## review
+
+**Optional.** Runs only when the user asks: in the task message ("… and review it"), at a checkpoint, or later with `/code-review`. Not requested → skip it; the report says "Code review: not run (request with `/code-review`)".
 
 Skill: `code-review`. One fresh subagent per round. Reads `git diff <base commit>`, `breakdown.md`, this round's `checks-<N>.md` / `qa-*-<N>.md`, project `CLAUDE.md` / `AGENTS.md`; writes `review-<N>.md`.
 
 - Findings are `blocking` or `nit`; any `blocking` → fail → fix round, `<N>` + 1.
-- `max_rounds: 3` counts verify and review failures alike. Round 3 fails → stop, show the open items, ask.
+- `max_rounds: 3` counts every failed round of the run, verify and review alike. Round 3 fails → stop, show the open items, ask.
 - Nits go in the report, never auto-fixed.
 
-**Final report.** On pass, build `report.md`, `evidence/jira-comment.txt` and the evidence bundle as `qa-verify` describes. Any BLOCKED row → "partially verified".
+**`/code-review` after the run.** Use the run folder for the current branch (or the task ID / folder given). Review round `<N>` = the last verify round; on fail, fix rounds run implement → verify → review as above; on pass, rebuild the final report and show the end checkpoint again. No run for this branch → standalone review: create `docs/nopowers/<YYYY-MM-DD>-review-<branch>/` with a `task.md` whose base commit is the merge-base with the default branch, run one review round, report the findings and fix nothing unless the user asks.
 
-**⏸ Checkpoint end.** In chat: the one-line status, the test-case table, the review line, the `-evidence.zip` path, and "attach the zip's files to the ticket, paste `jira-comment.txt` as a comment". Ask and wait.
+**Final report** (after verify passes, or after review passes when it ran). Build `report.md`, `evidence/jira-comment.txt` and the evidence bundle as `qa-verify` describes. Any BLOCKED row → "partially verified".
+
+**⏸ Checkpoint end.** In chat: the one-line status, the test-case table, the review line (or "not run, request with `/code-review`"), the `-evidence.zip` path, and "attach the zip's files to the ticket, paste `jira-comment.txt` as a comment". Ask and wait.
