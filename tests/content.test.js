@@ -21,7 +21,7 @@ const TOOL_NAMES = [/\bBash\b/, /Task\(/, /Agent tool/, /\bapply_patch\b/, /\bfs
 const REQUIRED = {
   'using-nopowers': [
     'Workflows folder', 'checkpoint', 'references/', 'answer directly',
-    'concise and clear', '## Commands', '/task', '/fix-issue', '/bump-version', 'without the slash', 'starts with', 'contains a digit', '#123', 'no ID', 'reads as a task', 'as typed',
+    'concise and clear', 'Update version to 2.4.0', 'Build release app with version increases', 'Cut a new minor release', 'upgrade next to 15', '## Commands', '/task', '/fix-issue', '/bump-version', 'without the slash', 'starts with', 'contains a digit', '#123', 'no ID', 'reads as a task', 'as typed',
   ],
   breakdown: [
     'feature', 'bugfix', 'version-bump', 'dependency upgrade', 'depends_on', 'surface', 'parallel',

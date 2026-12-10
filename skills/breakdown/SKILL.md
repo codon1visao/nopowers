@@ -17,7 +17,7 @@ Readers: the user confirms your **test cases** at the checkpoint; implementers s
 
 - `feature`: new or changed behavior; also every **dependency upgrade** (install + code and tests its breaking changes need).
 - `bugfix`: existing behavior is wrong and the task says what is right.
-- `version-bump`: the project's release version and changelog only.
+- `version-bump`: the project's release version and changelog only ("update version to 2.4.0", "cut a new minor release").
 
 Unsure → `feature`. A `Preset category` wins; if the task clearly doesn't fit it, keep it and note the mismatch under `## Questions`.
 
