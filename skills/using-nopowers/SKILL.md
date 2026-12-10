@@ -32,6 +32,16 @@ Task ID (`/task`, `/fix-issue`): the first argument, if it contains a digit (`AB
 
 `/bump-version` takes a bump level or an exact version, never a task ID. No argument → breakdown proposes a version.
 
+A plain request to change the project's own release version is `/bump-version` too, with the level or version it names:
+
+- "Build release app with version increases" → no level (breakdown proposes one)
+- "Update version to 2.4.0" → `2.4.0`
+- "Bump the patch version" → `patch`
+- "Prepare release 1.3.0 and update the changelog" → `1.3.0`
+- "Cut a new minor release" → `minor`
+
+Not a version bump: upgrading a dependency ("upgrade next to 15") is `feature`.
+
 The `task` step records all of this in `task.md`.
 
 ## Pick the workflow
